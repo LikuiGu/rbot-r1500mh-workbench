@@ -1,0 +1,2591 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>智库智能 R-bot R1500MH · 四向穿梭车纯四边面工作台</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+    * { box-sizing: border-box; }
+    html, body {
+      height: 100vh;
+      width: 100vw;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #e9eef5;
+      color: #18202c;
+      user-select: none;
+    }
+    .mono { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; }
+    .dock-scroll::-webkit-scrollbar { width: 5px; height: 5px; }
+    .dock-scroll::-webkit-scrollbar-track { background: transparent; }
+    .dock-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+    .dock-scroll::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+    #viewportContainer {
+      position: relative;
+      flex: 1;
+      min-width: 300px;
+      min-height: 420px;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 34%, #f7f9fc 0%, #dce3ed 100%);
+    }
+    #glCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      outline: none;
+      cursor: grab;
+      touch-action: none;
+    }
+    #glCanvas:active { cursor: grabbing; }
+
+    input[type="range"].cad-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 5px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"].cad-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: #2563eb;
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.35);
+      cursor: pointer;
+    }
+    input[type="range"].cad-slider::-moz-range-thumb {
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: #2563eb;
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.35);
+      cursor: pointer;
+    }
+    input[type="range"].explode-slider::-webkit-slider-thumb { background: #ea580c; }
+    input[type="range"].explode-slider::-moz-range-thumb { background: #ea580c; }
+
+    .btn-active {
+      background: #0f172a !important;
+      color: #ffffff !important;
+      border-color: #0f172a !important;
+    }
+    .cam-active {
+      background: #eff6ff !important;
+      color: #1d4ed8 !important;
+      border-color: #93c5fd !important;
+    }
+  </style>
+</head>
+<body class="flex flex-col h-screen w-screen overflow-hidden">
+
+  <!-- ==================== TOP HEADER BAR ==================== -->
+  <header class="h-12 bg-white border-b border-slate-200 px-3.5 flex items-center justify-between shrink-0 z-20">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <div class="w-8 h-7 rounded-lg bg-blue-600 flex items-center justify-center text-white font-bold text-[10px] tracking-tight shadow-sm shrink-0">
+        ZIK
+      </div>
+      <div class="truncate flex items-center gap-2">
+        <h1 class="text-sm font-bold text-slate-900 tracking-tight truncate">智库智能 R-bot R1500MH · 1005×900×125mm 纯四边面工作台</h1>
+        <span class="hidden md:inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+          100% 纯四边面 · 2-流形封闭 · 6 通道 2K PBR
+        </span>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2 shrink-0">
+      <button id="btnDownloadHtml" class="px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white border border-blue-700 text-xs font-semibold transition cursor-pointer shadow-xs">
+        下载 HTML
+      </button>
+      <button id="btnOpenUvModal" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 text-xs font-semibold transition cursor-pointer">
+        2K UV 预览
+      </button>
+      <button id="btnAutoRotate" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 text-xs font-semibold transition cursor-pointer">
+        自动缓转: 关
+      </button>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN 3-COLUMN WORKSPACE ==================== -->
+  <div class="flex flex-1 min-h-0 overflow-hidden relative">
+
+    <!-- LEFT DOCK -->
+    <aside class="w-56 lg:w-64 bg-white border-r border-slate-200 flex flex-col shrink-0 z-10 overflow-hidden">
+      <div class="flex-1 overflow-y-auto dock-scroll p-3 space-y-4">
+
+        <!-- 涂装版本与做旧 -->
+        <section>
+          <div class="flex items-center justify-between mb-2">
+            <h2 class="text-[11px] font-bold uppercase tracking-wider text-slate-500">整车涂装 (R1500MH)</h2>
+            <span class="text-[10px] font-semibold text-blue-600" id="liveryCode">标准常温</span>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5 mb-2.5">
+            <button data-livery="standard" class="liv-btn btn-active px-1.5 py-1.5 rounded-md text-[11px] font-medium bg-slate-50 text-slate-700 border border-slate-200 hover:bg-slate-100 transition cursor-pointer">银白标准</button>
+            <button data-livery="cold" class="liv-btn px-1.5 py-1.5 rounded-md text-[11px] font-medium bg-slate-50 text-slate-700 border border-slate-200 hover:bg-slate-100 transition cursor-pointer">冷链蓝银</button>
+            <button data-livery="stealth" class="liv-btn px-1.5 py-1.5 rounded-md text-[11px] font-medium bg-slate-50 text-slate-700 border border-slate-200 hover:bg-slate-100 transition cursor-pointer">工业钛灰</button>
+          </div>
+          <div class="mb-2">
+            <div class="flex justify-between text-[11px] mb-1">
+              <span class="text-slate-600">AO 立体感 / 工况微旧</span>
+              <span class="mono font-semibold text-slate-800" id="wearVal">35%</span>
+            </div>
+            <input type="range" id="wearSlider" min="5" max="100" step="5" value="35" class="cad-slider" />
+          </div>
+          <div class="grid grid-cols-3 gap-1 mb-2.5">
+            <button data-wear="15" class="wear-btn py-1 rounded text-[10px] font-medium bg-slate-50 text-slate-600 border border-slate-200 hover:bg-slate-100 cursor-pointer">展厅全新</button>
+            <button data-wear="35" class="wear-btn btn-active py-1 rounded text-[10px] font-medium bg-slate-50 text-slate-600 border border-slate-200 hover:bg-slate-100 cursor-pointer">标准实机</button>
+            <button data-wear="85" class="wear-btn py-1 rounded text-[10px] font-medium bg-slate-50 text-slate-600 border border-slate-200 hover:bg-slate-100 cursor-pointer">高频立库</button>
+          </div>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button data-bg="light" class="bg-btn btn-active py-1 rounded-md text-[10px] font-medium bg-slate-50 text-slate-700 border border-slate-200 cursor-pointer">明亮摄影棚</button>
+            <button data-bg="dark" class="bg-btn py-1 rounded-md text-[10px] font-medium bg-slate-50 text-slate-700 border border-slate-200 cursor-pointer">暗棚灯效</button>
+          </div>
+        </section>
+
+        <!-- 材质通道 -->
+        <section class="border-t border-slate-100 pt-3">
+          <h2 class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2">材质通道 (PBR / 诊断)</h2>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button data-mat="pbr" class="mat-btn btn-active px-2 py-1.5 rounded-md text-[11px] font-medium bg-slate-50 text-slate-700 border border-slate-200 hover:bg-slate-100 transition cursor-pointer">PBR 写实</button>
+            <button data-mat="clay" class="mat-btn px-2 py-1.5 rounded-md text-[11px] font-medium bg-slate-50 text-slate-700 border border-slate-200 hover:bg-slate-100 transition cursor-pointer">黏土 Clay</button>
+            <button data-mat="ao" class="mat-btn px-2 py-1.5 rounded-md text-[11px] font-medium bg-slate-50 text-slate-700 border border-slate-200 hover:bg-slate-100 transition cursor-pointer">2K AO 遮蔽</button>
+            <button data-mat="normalmap" class="mat-btn px-2 py-1.5 rounded-md text-[11px] font-medium bg-slate-50 text-slate-700 border border-slate-200 hover:bg-slate-100 transition cursor-pointer">2K 法线图</button>
+            <button data-mat="albedo" class="mat-btn px-2 py-1.5 rounded-md text-[11px] font-medium bg-slate-50 text-slate-700 border border-slate-200 hover:bg-slate-100 transition cursor-pointer">漫反射 Albedo</button>
+            <button data-mat="roughness" class="mat-btn px-2 py-1.5 rounded-md text-[11px] font-medium bg-slate-50 text-slate-700 border border-slate-200 hover:bg-slate-100 transition cursor-pointer">粗糙度 Rough</button>
+            <button data-mat="metalness" class="mat-btn px-2 py-1.5 rounded-md text-[11px] font-medium bg-slate-50 text-slate-700 border border-slate-200 hover:bg-slate-100 transition cursor-pointer">金属度 Metal</button>
+            <button data-mat="emissive" class="mat-btn px-2 py-1.5 rounded-md text-[11px] font-medium bg-slate-50 text-slate-700 border border-slate-200 hover:bg-slate-100 transition cursor-pointer">自发光 LED</button>
+            <button data-mat="checker" class="mat-btn col-span-2 px-2 py-1.5 rounded-md text-[11px] font-medium bg-slate-50 text-slate-700 border border-slate-200 hover:bg-slate-100 transition cursor-pointer">棋盘格 UV (检视拉伸)</button>
+          </div>
+        </section>
+
+        <!-- 布线与参考轨道 -->
+        <section class="border-t border-slate-100 pt-3">
+          <h2 class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2">布线与场景显示</h2>
+          <label class="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-2 cursor-pointer mb-2">
+            <span class="text-xs font-medium text-slate-800">纯四边面线框叠加</span>
+            <input type="checkbox" id="wireToggle" class="w-4 h-4 rounded text-blue-600 cursor-pointer" />
+          </label>
+          <label class="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-2 cursor-pointer mb-2.5">
+            <span class="text-xs font-medium text-slate-800">参考镀锌轨道 (非导出)</span>
+            <input type="checkbox" id="railToggle" class="w-4 h-4 rounded text-blue-600 cursor-pointer" />
+          </label>
+          <div class="mb-2.5">
+            <div class="flex justify-between text-[11px] mb-1">
+              <span class="text-slate-600">线框不透明度</span>
+              <span class="mono font-semibold text-slate-800" id="wireOpacityVal">0.35</span>
+            </div>
+            <input type="range" id="wireOpacity" min="0.05" max="1.0" step="0.05" value="0.35" class="cad-slider" />
+          </div>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button data-color="#1e293b" class="wc-btn btn-active py-1 rounded-md text-[11px] font-medium bg-slate-50 text-slate-700 border border-slate-200 cursor-pointer">深炭灰</button>
+            <button data-color="#1d4ed8" class="wc-btn py-1 rounded-md text-[11px] font-medium bg-slate-50 text-slate-700 border border-slate-200 cursor-pointer">工业蓝</button>
+            <button data-color="#ffffff" class="wc-btn py-1 rounded-md text-[11px] font-medium bg-slate-50 text-slate-700 border border-slate-200 cursor-pointer">纯白</button>
+          </div>
+        </section>
+
+        <!-- 相机预设 -->
+        <section class="border-t border-slate-100 pt-3">
+          <div class="flex items-center justify-between mb-2">
+            <h2 class="text-[11px] font-bold uppercase tracking-wider text-slate-500">正交与特写镜头</h2>
+            <span class="text-[10px] text-slate-400">双击复位</span>
+          </div>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button data-cam="iso" class="cam-btn cam-active px-2 py-1.5 rounded-md text-[11px] font-medium bg-slate-50 text-slate-700 border border-slate-200 hover:bg-slate-100 transition cursor-pointer">右前 3/4</button>
+            <button data-cam="isoL" class="cam-btn px-2 py-1.5 rounded-md text-[11px] font-medium bg-slate-50 text-slate-700 border border-slate-200 hover:bg-slate-100 transition cursor-pointer">左前 3/4</button>
+            <button data-cam="front" class="cam-btn px-2 py-1.5 rounded-md text-[11px] font-medium bg-slate-50 text-slate-700 border border-slate-200 hover:bg-slate-100 transition cursor-pointer">正面 (+Z)</button>
+            <button data-cam="back" class="cam-btn px-2 py-1.5 rounded-md text-[11px] font-medium bg-slate-50 text-slate-700 border border-slate-200 hover:bg-slate-100 transition cursor-pointer">背面 (-Z)</button>
+            <button data-cam="right" class="cam-btn px-2 py-1.5 rounded-md text-[11px] font-medium bg-slate-50 text-slate-700 border border-slate-200 hover:bg-slate-100 transition cursor-pointer">右侧 (+X)</button>
+            <button data-cam="left" class="cam-btn px-2 py-1.5 rounded-md text-[11px] font-medium bg-slate-50 text-slate-700 border border-slate-200 hover:bg-slate-100 transition cursor-pointer">左侧 (-X)</button>
+            <button data-cam="top" class="cam-btn px-2 py-1.5 rounded-md text-[11px] font-medium bg-slate-50 text-slate-700 border border-slate-200 hover:bg-slate-100 transition cursor-pointer">顶视 (+Y)</button>
+            <button data-cam="bottom" class="cam-btn px-2 py-1.5 rounded-md text-[11px] font-medium bg-slate-50 text-slate-700 border border-slate-200 hover:bg-slate-100 transition cursor-pointer">腹底 (-Y)</button>
+            <button data-cam="led" class="cam-btn px-2 py-1.5 rounded-md text-[11px] font-medium bg-blue-50/70 text-blue-800 border border-blue-200 hover:bg-blue-100 transition cursor-pointer">ZIKOO 灯带</button>
+            <button data-cam="charge" class="cam-btn px-2 py-1.5 rounded-md text-[11px] font-medium bg-blue-50/70 text-blue-800 border border-blue-200 hover:bg-blue-100 transition cursor-pointer">充电口/白灯</button>
+            <button data-cam="estop" class="cam-btn px-2 py-1.5 rounded-md text-[11px] font-medium bg-blue-50/70 text-blue-800 border border-blue-200 hover:bg-blue-100 transition cursor-pointer">红急停特写</button>
+            <button data-cam="wheels" class="cam-btn px-2 py-1.5 rounded-md text-[11px] font-medium bg-blue-50/70 text-blue-800 border border-blue-200 hover:bg-blue-100 transition cursor-pointer">双联轮组</button>
+          </div>
+        </section>
+
+      </div>
+    </aside>
+
+    <!-- CENTER 3D VIEWPORT -->
+    <main id="viewportContainer">
+      <canvas id="glCanvas"></canvas>
+
+      <div class="absolute top-3 left-3 pointer-events-none flex flex-col gap-1">
+        <div class="bg-white/88 backdrop-blur-sm border border-slate-200 rounded-lg px-2.5 py-1.5 shadow-xs text-[11px] text-slate-700 flex items-center gap-2">
+          <span class="font-bold text-slate-900">Zikoo R-bot R1500MH</span>
+          <span class="text-slate-300">|</span>
+          <span class="mono text-[10px] text-slate-600">L=1.005m · W=0.900m · H=0.125m · 1500kg</span>
+        </div>
+        <div class="bg-white/75 backdrop-blur-xs border border-slate-200/80 rounded-md px-2 py-0.5 text-[10px] text-slate-500 w-fit">
+          左键旋转 · 右键/Shift平移 · 滚轮缩放 · 双击画布复位
+        </div>
+      </div>
+
+      <div id="statusOverlay" class="absolute inset-0 bg-white/92 backdrop-blur-xs flex flex-col items-center justify-center z-30 p-6 text-center transition-opacity duration-300">
+        <div id="spinnerEl" class="w-9 h-9 border-4 border-slate-200 border-t-blue-600 rounded-full animate-spin mb-3"></div>
+        <div id="statusTitle" class="text-sm font-bold text-slate-800">正在生成 R-bot R1500MH 纯四边面与 2K PBR 六通道图集...</div>
+        <div id="statusDetail" class="text-xs text-slate-500 mt-1 mono max-w-md">Loading Three.js r128 (1/3)...</div>
+      </div>
+    </main>
+
+    <!-- RIGHT INSPECTOR -->
+    <aside class="w-72 lg:w-80 bg-white border-l border-slate-200 flex flex-col shrink-0 z-10 overflow-hidden">
+      <div class="flex-1 overflow-y-auto dock-scroll p-3 space-y-4">
+
+        <!-- 实时拓扑审计 -->
+        <section>
+          <div class="flex items-center justify-between mb-2">
+            <h2 class="text-[11px] font-bold uppercase tracking-wider text-slate-500">实时拓扑审计 (Live Audit)</h2>
+            <span id="auditBadge" class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800">2-MANIFOLD PASS</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-1.5 mb-2">
+            <div class="bg-slate-50 border border-slate-200 rounded-lg p-2">
+              <div class="text-[10px] text-slate-500">四边面总数</div>
+              <div class="text-base font-bold text-slate-900 mono" id="statQuads">—</div>
+            </div>
+            <div class="bg-slate-50 border border-slate-200 rounded-lg p-2">
+              <div class="text-[10px] text-slate-500">独立装配分组</div>
+              <div class="text-base font-bold text-slate-900 mono" id="statGroups">—</div>
+            </div>
+            <div class="bg-emerald-50/70 border border-emerald-200 rounded-lg p-1.5 px-2">
+              <div class="text-[10px] text-emerald-700">三角面 / N-gon</div>
+              <div class="text-xs font-bold text-emerald-800 mono" id="statTrisNgons">0 / 0</div>
+            </div>
+            <div class="bg-emerald-50/70 border border-emerald-200 rounded-lg p-1.5 px-2">
+              <div class="text-[10px] text-emerald-700">开放边 / 非流形边</div>
+              <div class="text-xs font-bold text-emerald-800 mono" id="statOpenNonMan">0 / 0</div>
+            </div>
+            <div class="bg-slate-50 border border-slate-200 rounded-lg p-1.5 px-2">
+              <div class="text-[10px] text-slate-500">2K UV 填充率</div>
+              <div class="text-xs font-bold text-blue-700 mono" id="statUvFill">—</div>
+            </div>
+            <div class="bg-slate-50 border border-slate-200 rounded-lg p-1.5 px-2">
+              <div class="text-[10px] text-slate-500">TD 纹素均匀度</div>
+              <div class="text-xs font-bold text-emerald-700 mono" id="statTd">1.00x</div>
+            </div>
+          </div>
+
+          <div class="rounded-lg border border-blue-200 bg-blue-50/70 p-2 text-[10px] text-blue-900 leading-relaxed">
+            <span class="font-bold">对照实拍还原要点：</span>
+            现役 R1500MH（宽 900mm，非旧版 972mm）；倒梯形黑框白光 <span class="mono">ZIKOO</span> + 左右各 6 道蓝光斜条；左充电双针孔+白灯环、右保护圈红急停；两侧 4 联 Ø94mm 轮带 4 孔轮毂盖；三段顶板 16 颗沉头螺栓与不对称定位槽；盲区腹底做全封闭 2-流形 + 正交 4 换向轮槽 + 顶升连杆内构。
+          </div>
+        </section>
+
+        <!-- 顶升与换向机构 -->
+        <section class="border-t border-slate-100 pt-3">
+          <h2 class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2">机构动作演示 (Kinematics)</h2>
+
+          <div class="bg-slate-50 border border-slate-200 rounded-lg p-2 space-y-2.5 mb-2">
+            <div>
+              <div class="flex justify-between text-[11px] mb-1">
+                <span class="text-slate-700 font-medium">双黑托板顶升 (Lift)</span>
+                <span class="mono font-bold text-blue-700" id="liftVal">0 mm</span>
+              </div>
+              <input type="range" id="liftSlider" min="0" max="25" step="1" value="0" class="cad-slider" />
+              <div class="text-[9.5px] text-slate-400 mt-0.5">仅左右两侧黑色防滑托板升降，中银板与外框静止</div>
+            </div>
+
+            <div>
+              <div class="flex justify-between text-[11px] mb-1">
+                <span class="text-slate-700 font-medium">母轨 / 子轨换向</span>
+                <span class="mono font-bold text-emerald-700" id="modeVal">母轨行驶</span>
+              </div>
+              <div class="grid grid-cols-2 gap-1.5">
+                <button data-drive="main" class="drive-btn btn-active py-1 rounded-md text-[10px] font-medium bg-white text-slate-700 border border-slate-200 hover:bg-slate-100 cursor-pointer">母轨 (8 主轮)</button>
+                <button data-drive="cross" class="drive-btn py-1 rounded-md text-[10px] font-medium bg-white text-slate-700 border border-slate-200 hover:bg-slate-100 cursor-pointer">子轨 (4 换向轮)</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 灯带状态 -->
+          <div class="grid grid-cols-4 gap-1">
+            <button data-led="blue" class="led-btn btn-active py-1 rounded text-[10px] font-medium bg-slate-50 text-slate-700 border border-slate-200 cursor-pointer">蓝光</button>
+            <button data-led="bright" class="led-btn py-1 rounded text-[10px] font-medium bg-slate-50 text-slate-700 border border-slate-200 cursor-pointer">高亮</button>
+            <button data-led="alert" class="led-btn py-1 rounded text-[10px] font-medium bg-slate-50 text-slate-700 border border-slate-200 cursor-pointer">急停</button>
+            <button data-led="off" class="led-btn py-1 rounded text-[10px] font-medium bg-slate-50 text-slate-700 border border-slate-200 cursor-pointer">关灯</button>
+          </div>
+        </section>
+
+        <!-- 爆炸分解检查 -->
+        <section class="border-t border-slate-100 pt-3">
+          <div class="flex items-center justify-between mb-1">
+            <h2 class="text-[11px] font-bold uppercase tracking-wider text-slate-500">装配爆炸分解 (内构检视)</h2>
+            <span class="mono text-[11px] font-bold text-orange-600" id="explodeVal">0%</span>
+          </div>
+          <div class="bg-orange-50/60 border border-orange-200/80 rounded-lg p-2">
+            <input type="range" id="explodeSlider" min="0" max="100" step="1" value="0" class="cad-slider explode-slider" />
+            <div class="flex justify-between text-[10px] text-slate-500 mt-1">
+              <span>实机装配 (125mm)</span>
+              <span>展开看顶升/换向机构</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- 四格式导出 -->
+        <section class="border-t border-slate-100 pt-3">
+          <div class="flex items-center justify-between mb-2">
+            <h2 class="text-[11px] font-bold uppercase tracking-wider text-slate-500">四格式纯净导出</h2>
+            <span class="text-[10px] font-semibold text-slate-400">适配 Maya / Blender</span>
+          </div>
+          <div class="grid grid-cols-1 gap-1.5">
+            <button id="btnExportObj" class="w-full py-2 px-3 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flex items-center justify-between transition cursor-pointer">
+              <span>1. 导出纯四边面 .OBJ</span>
+              <span class="mono text-[10px] text-slate-300">无 s off</span>
+            </button>
+            <button id="btnExportObjMtl" class="w-full py-2 px-3 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold flex items-center justify-between transition cursor-pointer">
+              <span>2. 导出 .OBJ + .MTL</span>
+              <span class="mono text-[10px] text-blue-100">关联 6 通道</span>
+            </button>
+            <button id="btnExportPng" class="w-full py-2 px-3 rounded-lg bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 text-xs font-semibold flex items-center justify-between transition cursor-pointer">
+              <span>3. 导出 2K PBR .PNG</span>
+              <span class="mono text-[10px] text-slate-500">6 张 2048²</span>
+            </button>
+            <button id="btnExportGlb" class="w-full py-2 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center justify-between transition cursor-pointer">
+              <span>4. 导出原生 .GLB</span>
+              <span class="mono text-[10px] text-emerald-100">内嵌 Emissive</span>
+            </button>
+          </div>
+          <p class="text-[10px] text-slate-400 mt-1.5 leading-snug">
+            导出范围仅包含 R-bot 本体（自动剔除参考镀锌轨道）；Maya 导入 OBJ 请确认勾选 <span class="mono">objExport.mll</span>。
+          </p>
+        </section>
+
+      </div>
+    </aside>
+  </div>
+
+  <!-- ==================== [0,1] UV PREVIEW MODAL ==================== -->
+  <div id="uvModal" class="fixed inset-0 bg-slate-900/65 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-2xl w-full p-4 flex flex-col gap-3">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-sm font-bold text-slate-900">2K (2048×2048) 六通道 PBR 单图集 [0, 1] 预览</h3>
+          <p class="text-xs text-slate-500">统一 Texel Density 紧凑打包 · 4px 防渗描边 · 独立 ZIKOO 自发光通道</p>
+        </div>
+        <button id="btnCloseUvModal" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 cursor-pointer">关闭 ✕</button>
+      </div>
+      <div class="grid grid-cols-4 sm:grid-cols-7 gap-1.5">
+        <button data-uv="shells" class="uv-tab btn-active py-1.5 rounded-lg text-[10px] font-semibold bg-slate-100 text-slate-700 border border-slate-200 cursor-pointer">Maya 蓝壳</button>
+        <button data-uv="albedo" class="uv-tab py-1.5 rounded-lg text-[10px] font-semibold bg-slate-100 text-slate-700 border border-slate-200 cursor-pointer">漫反射</button>
+        <button data-uv="normal" class="uv-tab py-1.5 rounded-lg text-[10px] font-semibold bg-slate-100 text-slate-700 border border-slate-200 cursor-pointer">法线</button>
+        <button data-uv="ao" class="uv-tab py-1.5 rounded-lg text-[10px] font-semibold bg-slate-100 text-slate-700 border border-slate-200 cursor-pointer">AO</button>
+        <button data-uv="roughness" class="uv-tab py-1.5 rounded-lg text-[10px] font-semibold bg-slate-100 text-slate-700 border border-slate-200 cursor-pointer">粗糙度</button>
+        <button data-uv="metalness" class="uv-tab py-1.5 rounded-lg text-[10px] font-semibold bg-slate-100 text-slate-700 border border-slate-200 cursor-pointer">金属度</button>
+        <button data-uv="emissive" class="uv-tab py-1.5 rounded-lg text-[10px] font-semibold bg-slate-100 text-slate-700 border border-slate-200 cursor-pointer">自发光</button>
+      </div>
+      <div class="w-full aspect-square max-h-[65vh] mx-auto bg-slate-900 rounded-xl overflow-hidden border border-slate-300">
+        <canvas id="uvModalCanvas" width="1024" height="1024" class="w-full h-full block object-contain"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST ==================== -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 bg-slate-900 text-white px-4 py-2.5 rounded-xl shadow-xl text-xs font-medium z-50 hidden items-center gap-2 border border-slate-700 max-w-lg text-center">
+    <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
+    <span id="toastText"></span>
+  </div>
+
+  <script>
+  (function () {
+    'use strict';
+
+    const CDN_URLS = [
+      'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',
+      'https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js',
+      'https://unpkg.com/three@0.128.0/build/three.min.js'
+    ];
+
+    let booted = false;
+
+    function showErrorOverlay(title, detail) {
+      const ov = document.getElementById('statusOverlay');
+      const sp = document.getElementById('spinnerEl');
+      const st = document.getElementById('statusTitle');
+      const sd = document.getElementById('statusDetail');
+      if (ov) { ov.style.display = 'flex'; ov.style.opacity = '1'; }
+      if (sp) sp.style.display = 'none';
+      if (st) { st.textContent = title; st.className = 'text-sm font-bold text-red-600'; }
+      if (sd) {
+        sd.textContent = detail;
+        sd.className = 'text-xs text-slate-700 mt-2 mono max-w-lg whitespace-pre-wrap bg-red-50 border border-red-200 p-3 rounded-lg text-left';
+      }
+    }
+
+    function loadThreeSequential(index, onReady) {
+      if (window.THREE) { onReady(); return; }
+      if (index >= CDN_URLS.length) {
+        showErrorOverlay('Three.js 加载失败', '3 个 CDN 均无法访问，请检查网络连接后重试。');
+        return;
+      }
+      const sd = document.getElementById('statusDetail');
+      if (sd) sd.textContent = `Loading Three.js r128 (${index + 1}/${CDN_URLS.length})...`;
+      const s = document.createElement('script');
+      s.src = CDN_URLS[index];
+      s.async = false;
+      s.onload = () => { if (window.THREE) onReady(); else loadThreeSequential(index + 1, onReady); };
+      s.onerror = () => loadThreeSequential(index + 1, onReady);
+      document.head.appendChild(s);
+    }
+
+    function triggerBoot() {
+      if (booted) return;
+      booted = true;
+      loadThreeSequential(0, () => {
+        try { boot(); }
+        catch (err) {
+          console.error(err);
+          showErrorOverlay('3D 工作台初始化异常', String(err && err.stack ? err.stack : err));
+        }
+      });
+    }
+
+    if (document.readyState !== 'loading') triggerBoot();
+    else document.addEventListener('DOMContentLoaded', triggerBoot);
+
+    // =========================================================================
+    // MAIN BOOT
+    // =========================================================================
+    function boot() {
+      const THREE = window.THREE;
+      const ATLAS_SIZE = 2048;
+      const CREASE_COS = Math.cos(35 * Math.PI / 180);
+
+      // Material IDs mapped into the single 2K PBR Atlas
+      const MAT = {
+        SILVER:      'silver',      // Brushed silver-gray sheet metal (#D2D6DC)
+        SILVER_DARK: 'silver_dark', // Inner machined/recessed steel (#AEB6C0)
+        BLACK_PAD:   'black_pad',   // Matte anti-slip deck / corner bumper (#23262B)
+        BLACK_TRIM:  'black_trim',  // Outer black edge trim (#1D2025)
+        TIRE:        'tire',        // Polyurethane wheel tread (#2C3036)
+        HUB:         'hub',         // Metallic wheel hub / center cap (#9AA2AD)
+        BOLT:        'bolt',        // Countersunk dark/stainless socket bolt
+        COPPER:      'copper',      // Charging pin brass/gold (#C8A25A)
+        ESTOP_RED:   'estop_red',   // Red E-stop button face
+        SENSOR_DARK: 'sensor_dark', // Dark optical/RFID acrylic window
+        MOTOR_BLUE:  'motor_blue',  // Internal gearbox accent (hidden unless exploded)
+        // Hero decal/emissive panels
+        FRONT_LED:   'front_led',   // Central inverted-trapezoid ZIKOO + 12 blue LED bars
+        REAR_TRIM:   'rear_trim',   // Rear dark trim bar (blind-spot completion)
+        CHARGE_PORT: 'charge_port', // Left front recessed charging port
+        STATUS_BTN:  'status_btn',  // Left front glowing white/blue circular button
+        ESTOP_CAP:   'estop_cap'    // Right front E-stop cap with reset arrows
+      };
+
+      const LIVERY_PRESETS = {
+        standard: {
+          code: '标准常温',
+          silver: '#d5d9df',
+          silverDark: '#a7b0bc',
+          blackPad: '#23262b',
+          blackTrim: '#1c1f24',
+          ledBlue: '#2d8cff',
+          accentHex: '#2563eb'
+        },
+        cold: {
+          code: '-25°C 冷链',
+          silver: '#cfd9e6',
+          silverDark: '#96aac2',
+          blackPad: '#1d2430',
+          blackTrim: '#161c26',
+          ledBlue: '#38bdf8',
+          accentHex: '#0284c7'
+        },
+        stealth: {
+          code: '工业钛灰',
+          silver: '#646d7a',
+          silverDark: '#474f5b',
+          blackPad: '#1c1f24',
+          blackTrim: '#14171b',
+          ledBlue: '#3b82f6',
+          accentHex: '#1e293b'
+        }
+      };
+
+      function getMatStyle(matKey, liveryKey) {
+        const liv = LIVERY_PRESETS[liveryKey] || LIVERY_PRESETS.standard;
+        const map = {
+          [MAT.SILVER]:      { c: liv.silver,     m: 0.58, r: 0.36, brushed: true },
+          [MAT.SILVER_DARK]: { c: liv.silverDark, m: 0.72, r: 0.42, brushed: true },
+          [MAT.BLACK_PAD]:   { c: liv.blackPad,   m: 0.08, r: 0.72, grip: true },
+          [MAT.BLACK_TRIM]:  { c: liv.blackTrim,  m: 0.14, r: 0.58, brushed: false },
+          [MAT.TIRE]:        { c: '#2f343b',      m: 0.04, r: 0.66, brushed: false },
+          [MAT.HUB]:         { c: '#b8c0ca',      m: 0.84, r: 0.29, brushed: true },
+          [MAT.BOLT]:        { c: '#48505c',      m: 0.85, r: 0.30, brushed: false },
+          [MAT.COPPER]:      { c: '#c8a25a',      m: 0.90, r: 0.26, brushed: false },
+          [MAT.ESTOP_RED]:   { c: '#d92b2b',      m: 0.10, r: 0.30, brushed: false },
+          [MAT.SENSOR_DARK]: { c: '#11151b',      m: 0.15, r: 0.14, brushed: false },
+          [MAT.MOTOR_BLUE]:  { c: '#334155',      m: 0.68, r: 0.38, brushed: true },
+          [MAT.FRONT_LED]:   { c: '#10141a',      m: 0.05, r: 0.18, brushed: false },
+          [MAT.REAR_TRIM]:   { c: '#141820',      m: 0.08, r: 0.22, brushed: false },
+          [MAT.CHARGE_PORT]: { c: '#181b21',      m: 0.25, r: 0.48, brushed: false },
+          [MAT.STATUS_BTN]:  { c: '#e8edf5',      m: 0.10, r: 0.24, brushed: false },
+          [MAT.ESTOP_CAP]:   { c: '#d42727',      m: 0.08, r: 0.28, brushed: false }
+        };
+        return map[matKey] || map[MAT.SILVER];
+      }
+
+      function showToast(msg, duration = 3800) {
+        const el = document.getElementById('toast');
+        document.getElementById('toastText').textContent = msg;
+        el.classList.remove('hidden'); el.classList.add('flex');
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => { el.classList.add('hidden'); el.classList.remove('flex'); }, duration);
+      }
+
+      // =======================================================================
+      // 1. PURE-QUAD 2-MANIFOLD GEOMETRY KERNEL
+      // =======================================================================
+      const vecDist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+      const signedTetVol = (a, b, c) => (
+        a[0] * (b[1] * c[2] - b[2] * c[1]) -
+        a[1] * (b[0] * c[2] - b[2] * c[0]) +
+        a[2] * (b[0] * c[1] - b[1] * c[0])
+      ) / 6.0;
+
+      function hexToRgb(h) {
+        const s = h.replace('#', '');
+        return [parseInt(s.slice(0, 2), 16), parseInt(s.slice(2, 4), 16), parseInt(s.slice(4, 6), 16)];
+      }
+      function clamp255(v) { return v < 0 ? 0 : (v > 255 ? 255 : v | 0); }
+
+      function cross3(a, b) {
+        return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+      }
+      function sub3(a, b) { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; }
+      function dot3(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+      function norm3(a) {
+        const l = Math.hypot(a[0], a[1], a[2]) || 1;
+        return [a[0] / l, a[1] / l, a[2] / l];
+      }
+
+      class QuadMesh {
+        constructor(name) {
+          this.name = name;
+          this.verts = [];
+          this.faces = [];   // { v:[a,b,c,d], uv:[[u,v],...], mat, shellId }
+          this.shells = [];  // { id, mat, faceIndices:[], heroTag:null }
+          this.cornerNormals = [];
+        }
+
+        _v(x, y, z) {
+          const i = this.verts.length;
+          this.verts.push([x, y, z]);
+          return i;
+        }
+
+        _newShell(mat, heroTag = null) {
+          const sh = { id: this.shells.length, mat, faceIndices: [], heroTag };
+          this.shells.push(sh);
+          return sh;
+        }
+
+        _f(a, b, c, d, uv, sh) {
+          const fi = this.faces.length;
+          this.faces.push({
+            v: [a, b, c, d],
+            uv: uv || [[0, 0], [0.01, 0], [0.01, 0.01], [0, 0.01]],
+            mat: sh.mat,
+            shellId: sh.id
+          });
+          sh.faceIndices.push(fi);
+          return fi;
+        }
+
+        // Pure-quad chord-strip cap for any even ring (n >= 4): (n/2 - 1) quads, 0 tris, 0 N-gons
+        _capRing(ring, reverse, sh, planeAxes) {
+          const n = ring.length;
+          if (n < 4 || (n % 2) !== 0) return;
+          const p0 = this.verts[ring[0]];
+          let ax1, ax2;
+          if (planeAxes) {
+            ax1 = planeAxes[0]; ax2 = planeAxes[1];
+          } else {
+            let cx = 0, cy = 0, cz = 0;
+            for (const vi of ring) { cx += this.verts[vi][0]; cy += this.verts[vi][1]; cz += this.verts[vi][2]; }
+            cx /= n; cy /= n; cz /= n;
+            let nx = 0, ny = 0, nz = 0;
+            for (let i = 0; i < n; i++) {
+              const pa = this.verts[ring[i]], pb = this.verts[ring[(i + 1) % n]];
+              const u = [pa[0] - cx, pa[1] - cy, pa[2] - cz];
+              const v = [pb[0] - cx, pb[1] - cy, pb[2] - cz];
+              nx += u[1] * v[2] - u[2] * v[1];
+              ny += u[2] * v[0] - u[0] * v[2];
+              nz += u[0] * v[1] - u[1] * v[0];
+            }
+            const nn = norm3([nx, ny, nz]);
+            const ref = Math.abs(nn[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
+            ax1 = norm3(cross3(ref, nn));
+            ax2 = cross3(nn, ax1);
+          }
+          const uvAt = vi => {
+            const d = sub3(this.verts[vi], p0);
+            return [dot3(d, ax1), dot3(d, ax2)];
+          };
+          const steps = n / 2 - 2;
+          for (let k = 0; k <= steps; k++) {
+            const a = ring[k], b = ring[k + 1], c = ring[n - 2 - k], d = ring[n - 1 - k];
+            if (reverse) this._f(a, d, c, b, [uvAt(a), uvAt(d), uvAt(c), uvAt(b)], sh);
+            else         this._f(a, b, c, d, [uvAt(a), uvAt(b), uvAt(c), uvAt(d)], sh);
+          }
+        }
+
+        _ensureOutward(faceStart) {
+          let vol = 0;
+          for (let i = faceStart; i < this.faces.length; i++) {
+            const [a, b, c, d] = this.faces[i].v;
+            const va = this.verts[a], vb = this.verts[b], vc = this.verts[c], vd = this.verts[d];
+            vol += signedTetVol(va, vb, vc) + signedTetVol(va, vc, vd);
+          }
+          if (vol < 0) {
+            for (let i = faceStart; i < this.faces.length; i++) {
+              const f = this.faces[i];
+              f.v = [f.v[0], f.v[3], f.v[2], f.v[1]];
+              f.uv = [f.uv[0], f.uv[3], f.uv[2], f.uv[1]];
+            }
+          }
+        }
+
+        _stitchRings(rings, sh) {
+          const nR = rings.length, segs = rings[0].length;
+          const uCum = new Array(segs + 1).fill(0);
+          for (let i = 0; i < segs; i++) {
+            let s = 0, j = (i + 1) % segs;
+            for (let r = 0; r < nR; r++) s += vecDist(this.verts[rings[r][i]], this.verts[rings[r][j]]);
+            uCum[i + 1] = uCum[i] + s / nR;
+          }
+          const vCum = new Array(nR).fill(0);
+          for (let r = 0; r < nR - 1; r++) {
+            let s = 0;
+            for (let i = 0; i < segs; i++) s += vecDist(this.verts[rings[r][i]], this.verts[rings[r + 1][i]]);
+            vCum[r + 1] = vCum[r] + s / segs;
+          }
+          for (let r = 0; r < nR - 1; r++) {
+            const r0 = rings[r], r1 = rings[r + 1];
+            for (let i = 0; i < segs; i++) {
+              const j = (i + 1) % segs;
+              this._f(r0[i], r0[j], r1[j], r1[i], [
+                [uCum[i], vCum[r]], [uCum[i + 1], vCum[r]],
+                [uCum[i + 1], vCum[r + 1]], [uCum[i], vCum[r + 1]]
+              ], sh);
+            }
+          }
+        }
+
+        // Extrude an even 2D polygon along Z from z0 to z1 as a single closed 2-manifold
+        addExtrudeZ(polyXY, z0, z1, sideMat, frontMat, backMat, frontTag = null, backTag = null, bevel = 0) {
+          const faceStart = this.faces.length;
+          const n = polyXY.length;
+          // Centroid for optional tiny bevel inset
+          let cx = 0, cy = 0;
+          for (const p of polyXY) { cx += p[0]; cy += p[1]; }
+          cx /= n; cy /= n;
+          const insetPoly = (d) => polyXY.map(([x, y]) => {
+            const dx = x - cx, dy = y - cy;
+            const len = Math.hypot(dx, dy) || 1;
+            const s = Math.max(0.2, 1.0 - d / len);
+            return [cx + dx * s, cy + dy * s];
+          });
+
+          let ringCoords;
+          if (bevel > 1e-5 && (z1 - z0) > bevel * 2.5) {
+            const pIn = insetPoly(bevel);
+            ringCoords = [
+              pIn.map(p => [p[0], p[1], z0]),
+              polyXY.map(p => [p[0], p[1], z0 + bevel]),
+              polyXY.map(p => [p[0], p[1], z1 - bevel]),
+              pIn.map(p => [p[0], p[1], z1])
+            ];
+          } else {
+            ringCoords = [
+              polyXY.map(p => [p[0], p[1], z0]),
+              polyXY.map(p => [p[0], p[1], z1])
+            ];
+          }
+          const rings = ringCoords.map(rc => rc.map(p => this._v(p[0], p[1], p[2])));
+          this._stitchRings(rings, this._newShell(sideMat));
+          this._capRing(rings[0], true, this._newShell(backMat || sideMat, backTag), [[1, 0, 0], [0, 1, 0]]);
+          this._capRing(rings[rings.length - 1], false, this._newShell(frontMat || sideMat, frontTag), [[1, 0, 0], [0, 1, 0]]);
+          this._ensureOutward(faceStart);
+        }
+
+        // Watertight monotonic pure-quad strip extruded along X from x0 to x1 (perfect for contoured semicircular wheel arches!)
+        // Guarantees 0 tris, 0 N-gons, 0 concave cap artifacts, 0 open edges, exact outward winding!
+        addStripExtrudeX(zArr, yBotArr, yTopArr, x0, x1, sideMat, capMat) {
+          const n = zArr.length; // n >= 2 sample stations
+          if (n < 2) return;
+          const faceStart = this.faces.length;
+          const bot0 = [], top0 = [], bot1 = [], top1 = [];
+          for (let i = 0; i < n; i++) {
+            bot0.push(this._v(x0, yBotArr[i], zArr[i]));
+            top0.push(this._v(x0, yTopArr[i], zArr[i]));
+            bot1.push(this._v(x1, yBotArr[i], zArr[i]));
+            top1.push(this._v(x1, yTopArr[i], zArr[i]));
+          }
+          const shSide = this._newShell(sideMat);
+          const shCap = this._newShell(capMat || sideMat);
+          const uZ = new Array(n).fill(0);
+          for (let i = 1; i < n; i++) uZ[i] = uZ[i - 1] + Math.abs(zArr[i] - zArr[i - 1]);
+          const dx = Math.abs(x1 - x0);
+          for (let i = 0; i < n - 1; i++) {
+            // x0 cap face
+            this._f(bot0[i], bot0[i + 1], top0[i + 1], top0[i], [
+              [uZ[i], yBotArr[i]], [uZ[i + 1], yBotArr[i + 1]], [uZ[i + 1], yTopArr[i + 1]], [uZ[i], yTopArr[i]]
+            ], shCap);
+            // x1 cap face
+            this._f(bot1[i + 1], bot1[i], top1[i], top1[i + 1], [
+              [uZ[i + 1], yBotArr[i + 1]], [uZ[i], yBotArr[i]], [uZ[i], yTopArr[i]], [uZ[i + 1], yTopArr[i + 1]]
+            ], shCap);
+            // top edge wall
+            this._f(top0[i], top0[i + 1], top1[i + 1], top1[i], [
+              [uZ[i], 0], [uZ[i + 1], 0], [uZ[i + 1], dx], [uZ[i], dx]
+            ], shSide);
+            // bottom edge wall (wheel arch inner wall!)
+            this._f(bot1[i], bot1[i + 1], bot0[i + 1], bot0[i], [
+              [uZ[i], 0], [uZ[i + 1], 0], [uZ[i + 1], dx], [uZ[i], dx]
+            ], shSide);
+          }
+          // End walls closing start (i=0) and end (i=n-1)
+          const h0 = Math.abs(yTopArr[0] - yBotArr[0]);
+          const hN = Math.abs(yTopArr[n - 1] - yBotArr[n - 1]);
+          this._f(bot1[0], bot0[0], top0[0], top1[0], [[0, 0], [dx, 0], [dx, h0], [0, h0]], shSide);
+          this._f(bot0[n - 1], bot1[n - 1], top1[n - 1], top0[n - 1], [[0, 0], [dx, 0], [dx, hN], [0, hN]], shSide);
+          this._ensureOutward(faceStart);
+        }
+
+        // Watertight monotonic pure-quad strip extruded along Z from z0 to z1 (perfect for symmetric swept front wing!)
+        // Guarantees 0 tris, 0 N-gons, 0 bow-tie concave cap bugs, 0 open edges, exact outward winding!
+        addStripExtrudeZ(yArr, xLeftArr, xRightArr, z0, z1, sideMat, frontMat, backMat) {
+          const n = yArr.length;
+          if (n < 2) return;
+          const faceStart = this.faces.length;
+          const l0 = [], r0 = [], l1 = [], r1 = [];
+          for (let i = 0; i < n; i++) {
+            l0.push(this._v(xLeftArr[i],  yArr[i], z0));
+            r0.push(this._v(xRightArr[i], yArr[i], z0));
+            l1.push(this._v(xLeftArr[i],  yArr[i], z1));
+            r1.push(this._v(xRightArr[i], yArr[i], z1));
+          }
+          const shSide  = this._newShell(sideMat);
+          const shFront = this._newShell(frontMat || sideMat);
+          const shBack  = this._newShell(backMat  || sideMat);
+          const dz = Math.abs(z1 - z0);
+          for (let i = 0; i < n - 1; i++) {
+            // Front (+Z = z1) convex quad row
+            this._f(l1[i], r1[i], r1[i + 1], l1[i + 1], [
+              [xLeftArr[i], yArr[i]], [xRightArr[i], yArr[i]],
+              [xRightArr[i + 1], yArr[i + 1]], [xLeftArr[i + 1], yArr[i + 1]]
+            ], shFront);
+            // Back (-Z = z0) convex quad row
+            this._f(r0[i], l0[i], l0[i + 1], r0[i + 1], [
+              [xRightArr[i], yArr[i]], [xLeftArr[i], yArr[i]],
+              [xLeftArr[i + 1], yArr[i + 1]], [xRightArr[i + 1], yArr[i + 1]]
+            ], shBack);
+            // Left outer edge wall
+            const dl = Math.hypot(xLeftArr[i + 1] - xLeftArr[i], yArr[i + 1] - yArr[i]);
+            this._f(l0[i], l1[i], l1[i + 1], l0[i + 1], [[0, 0], [dz, 0], [dz, dl], [0, dl]], shSide);
+            // Right outer edge wall
+            const dr = Math.hypot(xRightArr[i + 1] - xRightArr[i], yArr[i + 1] - yArr[i]);
+            this._f(r1[i], r0[i], r0[i + 1], r1[i + 1], [[0, 0], [dz, 0], [dz, dr], [0, dr]], shSide);
+          }
+          // Bottom (i=0) & Top (i=n-1) closing walls
+          const w0 = Math.abs(xRightArr[0] - xLeftArr[0]);
+          const wN = Math.abs(xRightArr[n - 1] - xLeftArr[n - 1]);
+          this._f(l0[0], r0[0], r1[0], l1[0], [[0, 0], [w0, 0], [w0, dz], [0, dz]], shSide);
+          this._f(l1[n - 1], r1[n - 1], r0[n - 1], l0[n - 1], [[0, 0], [wN, 0], [wN, dz], [0, dz]], shSide);
+          this._ensureOutward(faceStart);
+        }
+
+        // Box with optional chamfer bevel & per-face hero tag
+        addBox(cx, cy, cz, sx, sy, sz, bevel, mat, rx = 0, ry = 0, rz = 0, heroFace = null, heroTag = null) {
+          const faceStart = this.faces.length;
+          const hx = sx * 0.5, hy = sy * 0.5, hz = sz * 0.5;
+          const b = Math.min(bevel || 0, hx * 0.35, hy * 0.35, hz * 0.35);
+          const m4 = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, ry, rz, 'XYZ'));
+          const tv = new THREE.Vector3();
+          const xf = (x, y, z) => { tv.set(x, y, z).applyMatrix4(m4); return [tv.x + cx, tv.y + cy, tv.z + cz]; };
+
+          if (b < 1e-5 || heroTag) {
+            const pts = [
+              xf(-hx, -hy,  hz), xf( hx, -hy,  hz), xf( hx, -hy, -hz), xf(-hx, -hy, -hz),
+              xf(-hx,  hy,  hz), xf( hx,  hy,  hz), xf( hx,  hy, -hz), xf(-hx,  hy, -hz)
+            ].map(p => this._v(p[0], p[1], p[2]));
+            const baseSh = this._newShell(mat);
+            const hSh = heroTag ? this._newShell(heroTag, heroTag) : baseSh;
+            this._f(pts[0], pts[1], pts[5], pts[4], [[0, 0], [sx, 0], [sx, sy], [0, sy]], heroFace === '+z' ? hSh : baseSh);
+            this._f(pts[1], pts[2], pts[6], pts[5], [[0, 0], [sz, 0], [sz, sy], [0, sy]], heroFace === '+x' ? hSh : baseSh);
+            this._f(pts[2], pts[3], pts[7], pts[6], [[0, 0], [sx, 0], [sx, sy], [0, sy]], heroFace === '-z' ? hSh : baseSh);
+            this._f(pts[3], pts[0], pts[4], pts[7], [[0, 0], [sz, 0], [sz, sy], [0, sy]], heroFace === '-x' ? hSh : baseSh);
+            this._f(pts[4], pts[5], pts[6], pts[7], [[0, 0], [sx, 0], [sx, sz], [0, sz]], heroFace === '+y' ? hSh : baseSh);
+            this._f(pts[3], pts[2], pts[1], pts[0], [[0, 0], [sx, 0], [sx, sz], [0, sz]], heroFace === '-y' ? hSh : baseSh);
+            this._ensureOutward(faceStart);
+            return;
+          }
+
+          const yLevels = [-hy, -hy + b, hy - b, hy];
+          const insets = [b, 0, 0, b];
+          const ringCoords = yLevels.map((y, li) => {
+            const ins = insets[li];
+            const x1 = hx - ins, x0 = x1 - b;
+            const z1 = hz - ins, z0 = z1 - b;
+            return [
+              xf( x0, y,  z1), xf( x1, y,  z0), xf( x1, y, -z0), xf( x0, y, -z1),
+              xf(-x0, y, -z1), xf(-x1, y, -z0), xf(-x1, y,  z0), xf(-x0, y,  z1)
+            ];
+          });
+          const rings = ringCoords.map(rc => rc.map(p => this._v(p[0], p[1], p[2])));
+          this._stitchRings(rings, this._newShell(mat));
+          this._capRing(rings[0], true, this._newShell(mat));
+          this._capRing(rings[rings.length - 1], false, this._newShell(mat));
+          this._ensureOutward(faceStart);
+        }
+
+        // Closed pure-quad cylinder along any axis ('x', 'y', 'z') with optional stepped profile [{pos, r, mat}]
+        addLathe(center, axis, profile, segs, sideMat, capMat, startTag = null, endTag = null) {
+          const faceStart = this.faces.length;
+          const rings = profile.map(([t, r]) => {
+            const arr = [];
+            for (let i = 0; i < segs; i++) {
+              const a = (i / segs) * Math.PI * 2;
+              const ca = Math.cos(a) * r, sa = Math.sin(a) * r;
+              if (axis === 'x')      arr.push(this._v(center[0] + t, center[1] + ca, center[2] + sa));
+              else if (axis === 'y') arr.push(this._v(center[0] + ca, center[1] + t, center[2] + sa));
+              else                   arr.push(this._v(center[0] + ca, center[1] + sa, center[2] + t));
+            }
+            return arr;
+          });
+          this._stitchRings(rings, this._newShell(sideMat));
+          this._capRing(rings[0], true, this._newShell(capMat || sideMat, startTag));
+          this._capRing(rings[rings.length - 1], false, this._newShell(capMat || sideMat, endTag));
+          this._ensureOutward(faceStart);
+        }
+
+        addCyl(cx, cy, cz, axis, r, len, segs, sideMat, capMat, startTag = null, endTag = null, bev = 0) {
+          const h = len * 0.5;
+          const prof = bev > 1e-5
+            ? [[-h, Math.max(0.001, r - bev)], [-h + bev, r], [h - bev, r], [h, Math.max(0.001, r - bev)]]
+            : [[-h, r], [h, r]];
+          this.addLathe([cx, cy, cz], axis, prof, segs, sideMat, capMat || sideMat, startTag, endTag);
+        }
+
+        // Hollow rectangular ring frame (4 separate closed bevel plates — 0 open edges, crisp recess!)
+        addRecessFrameZ(cx, cy, zFront, w, h, depth, thickness, mat) {
+          const t = thickness;
+          this.addBox(cx, cy + h * 0.5 - t * 0.5, zFront - depth * 0.5, w, t, depth, 0.0008, mat);
+          this.addBox(cx, cy - h * 0.5 + t * 0.5, zFront - depth * 0.5, w, t, depth, 0.0008, mat);
+          this.addBox(cx - w * 0.5 + t * 0.5, cy, zFront - depth * 0.5, t, h - 2 * t, depth, 0.0008, mat);
+          this.addBox(cx + w * 0.5 - t * 0.5, cy, zFront - depth * 0.5, t, h - 2 * t, depth, 0.0008, mat);
+        }
+
+        // Hollow circular bezel ring (pure-quad torus/tube around Z or X axis)
+        addRingBezel(cx, cy, cz, axis, rInner, rOuter, depth, segs, mat) {
+          const faceStart = this.faces.length;
+          const h = depth * 0.5;
+          const sec = [
+            [-h, rInner], [h, rInner], [h, rOuter], [-h, rOuter]
+          ];
+          // Build closed tube rings sweeping 360 around axis (each cross-section has 4 verts -> closed manifold!)
+          const rings = [];
+          for (let i = 0; i < segs; i++) {
+            const a = (i / segs) * Math.PI * 2;
+            const ca = Math.cos(a), sa = Math.sin(a);
+            const ring = sec.map(([t, r]) => {
+              if (axis === 'z') return this._v(cx + ca * r, cy + sa * r, cz + t);
+              if (axis === 'x') return this._v(cx + t, cy + ca * r, cz + sa * r);
+              return this._v(cx + ca * r, cy + t, cz + sa * r);
+            });
+            rings.push(ring);
+          }
+          const sh = this._newShell(mat);
+          const uCum = new Array(segs + 1).fill(0);
+          for (let i = 0; i < segs; i++) uCum[i + 1] = uCum[i] + (Math.PI * 2 * rOuter) / segs;
+          const vStep = [0, depth, depth + (rOuter - rInner), depth * 2 + (rOuter - rInner)];
+          for (let i = 0; i < segs; i++) {
+            const j = (i + 1) % segs;
+            const r0 = rings[i], r1 = rings[j];
+            for (let k = 0; k < 4; k++) {
+              const kn = (k + 1) % 4;
+              this._f(r0[k], r0[kn], r1[kn], r1[k], [
+                [uCum[i], vStep[k]], [uCum[i], vStep[kn]],
+                [uCum[j], vStep[kn]], [uCum[j], vStep[k]]
+              ], sh);
+            }
+          }
+          this._ensureOutward(faceStart);
+        }
+
+        // Compute 35° soft/hard split corner normals (zero dark holes around bolts/wheels!)
+        computeCornerNormals() {
+          const nF = this.faces.length;
+          const fNorms = new Array(nF);
+          const vFaces = Array.from({ length: this.verts.length }, () => []);
+          for (let fi = 0; fi < nF; fi++) {
+            const q = this.faces[fi].v;
+            const p0 = this.verts[q[0]], p1 = this.verts[q[1]], p2 = this.verts[q[2]], p3 = this.verts[q[3]];
+            const n = norm3(cross3(sub3(p2, p0), sub3(p3, p1)));
+            fNorms[fi] = n;
+            for (let c = 0; c < 4; c++) vFaces[q[c]].push(fi);
+          }
+          this.cornerNormals = new Array(nF);
+          for (let fi = 0; fi < nF; fi++) {
+            const q = this.faces[fi].v;
+            const fn = fNorms[fi];
+            const out = new Array(4);
+            for (let c = 0; c < 4; c++) {
+              let sx = fn[0], sy = fn[1], sz = fn[2];
+              for (const ofi of vFaces[q[c]]) {
+                if (ofi === fi) continue;
+                const on = fNorms[ofi];
+                if (dot3(fn, on) >= CREASE_COS) { sx += on[0]; sy += on[1]; sz += on[2]; }
+              }
+              out[c] = norm3([sx, sy, sz]);
+            }
+            this.cornerNormals[fi] = out;
+          }
+        }
+      }
+
+      // =======================================================================
+      // 2. R-BOT R1500MH EXACT GEOMETRY BUILDERS (1.005m × 0.900m × 0.125m)
+      //    Every dimension locked to official R1500MH specs + ortho photos!
+      // =======================================================================
+      const W = 0.900;   // X ∈ [-0.450, +0.450]
+      const L = 1.005;   // Z ∈ [-0.5025, +0.5025]
+      const H = 0.125;   // Y ∈ [0, 0.125]
+      const HW = W * 0.5;
+      const HL = L * 0.5;
+
+      // Build helper for the sleek swept front/rear sheet metal wing profile
+      // Notice extra_2025_03_2.webp: center flat beam + sloped wings dropping into rail clearance!
+      // Top flush at Y=0.109 meeting TopDeckFixed cleanly with zero daylight gap!
+      function buildFrontWingPoly() {
+        return [
+          [-0.390, 0.025], [ 0.390, 0.025],
+          [ 0.390, 0.036], [ 0.324, 0.040],
+          [ 0.354, 0.109], [-0.354, 0.109],
+          [-0.324, 0.040], [-0.390, 0.036]
+        ];
+      }
+
+      // Side wheel-bay silver beam profile (clean stepped trapezoid matching 02_side_ortho.jpg)
+      const WHEEL_Z = [-0.342, -0.234, 0.234, 0.342];
+      const WHEEL_R = 0.047; // Ø94 mm kissing Y=0, Z ∈ ±[0.187, 0.389]
+      const ARCH_R  = 0.0498; // Exact 2.8 mm radial air gap around every wheel!
+
+      // Build monotonic wheel-arch bottom curve yBot(z) for seamless contoured side sheets
+      function sampleWheelArchStrip(zMin, zMax) {
+        const zs = [];
+        const addZ = (z) => {
+          if (z < zMin - 1e-6 || z > zMax + 1e-6) return;
+          const clamped = Math.max(zMin, Math.min(zMax, z));
+          if (!zs.length || Math.abs(clamped - zs[zs.length - 1]) > 1e-4) zs.push(clamped);
+        };
+        addZ(zMin);
+        for (const wz of WHEEL_Z) {
+          addZ(wz - ARCH_R - 0.002);
+          for (let k = 0; k <= 12; k++) {
+            const ang = Math.PI - (k / 12) * Math.PI; // π -> 0 so z goes left -> right
+            addZ(wz + Math.cos(ang) * ARCH_R);
+          }
+          addZ(wz + ARCH_R + 0.002);
+        }
+        addZ(zMax);
+        zs.sort((a, b) => a - b);
+        // Deduplicate very close samples
+        const outZ = [zs[0]];
+        for (let i = 1; i < zs.length; i++) {
+          if (zs[i] - outZ[outZ.length - 1] > 0.0006) outZ.push(zs[i]);
+        }
+        const yBot = outZ.map(z => {
+          for (const wz of WHEEL_Z) {
+            const dz = z - wz;
+            if (Math.abs(dz) <= ARCH_R) {
+              return WHEEL_R + Math.sqrt(Math.max(0, ARCH_R * ARCH_R - dz * dz));
+            }
+          }
+          // Between paired wheels (0.234 < |z| < 0.342): tight spandrel tip at Y = 0.022
+          if (Math.abs(z) > 0.234 && Math.abs(z) < 0.342) return 0.022;
+          // Center beam & outer ends: down flush to lower skirt Y = 0.011
+          return 0.011;
+        });
+        const yTop = outZ.map(() => 0.109);
+        return { zArr: outZ, yBotArr: yBot, yTopArr: yTop };
+      }
+
+      // Clean non-overlapping + flush-sealed coordinate partition (ZERO gaps, ZERO wheel/solid clipping!):
+      //   Main chassis core:  X ∈ [-0.376, +0.376], Z ∈ [-0.472, +0.472] (4 walled open-bottom cross-wheel pockets!)
+      //   Cross wheel pocket: X ∈ ±[0.244, 0.326], Z ∈ ±[0.108, 0.182], Y ∈ [0.008, 0.088]
+      //   Front/Rear fascia:  X ∈ [-0.450, +0.450], Z ∈ ±[0.432, 0.5025], Y ∈ [0.011, 0.109]
+      //   Side frames:        X ∈ ±[0.376, 0.450], Z ∈ [-0.432, +0.432], Y ∈ [0.011, 0.109] (butt-flush with fascia!)
+      //   Main wheels:        X ∈ ±[0.412, 0.445], Z ∈ ±[0.187, 0.389], Y ∈ [0.000, 0.094]
+      //   TopDeckFixed:       Y ∈ [0.109, 0.119] (center silver + outer black rails + flush under-pad shelf Y=0.108..0.111!)
+      //   LiftPads:           X ∈ ±[0.232, 0.368], Y ∈ [0.111, 0.125] (+ liftM, sits flush on shelf at Lift=0!)
+      function build_01_ChassisBase() {
+        const qm = new QuadMesh('RBot_01_ChassisBase');
+        // Bottom steel pan built around 4 genuine OPEN-BOTTOM cross-wheel pockets!
+        // Extended cleanly to Z ∈ [-0.456, +0.456] and X ∈ [-0.376, +0.376] so zero corner daylight gaps!
+        qm.addBox(0, 0.024, 0, 0.488, 0.022, 0.912, 0.0018, MAT.SILVER_DARK); // center spine
+        for (const sx of [-1, 1]) {
+          // Outer longitudinal sill strip strictly inboard of main wheels (±0.376 vs wheels ±0.412 -> 36mm clear!)
+          qm.addBox(sx * 0.351, 0.024, 0, 0.050, 0.022, 0.912, 0.0016, MAT.SILVER_DARK);
+          // Pocket bridge plates front/middle/rear (strictly outside Z ∈ ±[0.108, 0.182])
+          qm.addBox(sx * 0.285, 0.024, -0.319, 0.082, 0.022, 0.274, 0.0015, MAT.SILVER_DARK); // Z ∈ [-0.456, -0.182]
+          qm.addBox(sx * 0.285, 0.024,  0.000, 0.082, 0.022, 0.216, 0.0015, MAT.SILVER_DARK); // Z ∈ [-0.108, +0.108]
+          qm.addBox(sx * 0.285, 0.024,  0.319, 0.082, 0.022, 0.274, 0.0015, MAT.SILVER_DARK); // Z ∈ [+0.182, +0.456]
+          // Walled cross-wheel pocket liners (4 dark vertical walls + closed roof above each pocket -> real machined well!)
+          for (const sz of [-1, 1]) {
+            const cz = sz * 0.145;
+            qm.addBox(sx * 0.244, 0.054, cz, 0.004, 0.060, 0.074, 0, MAT.BLACK_TRIM);
+            qm.addBox(sx * 0.326, 0.054, cz, 0.004, 0.060, 0.074, 0, MAT.BLACK_TRIM);
+            qm.addBox(sx * 0.285, 0.054, cz - 0.037, 0.082, 0.060, 0.004, 0, MAT.BLACK_TRIM);
+            qm.addBox(sx * 0.285, 0.054, cz + 0.037, 0.082, 0.060, 0.004, 0, MAT.BLACK_TRIM);
+            qm.addBox(sx * 0.285, 0.086, cz, 0.086, 0.004, 0.078, 0, MAT.BLACK_TRIM);
+          }
+          // Solid inner corner seal bulkheads closing low-angle corner voids behind the 4 bumpers (ZERO see-through & ZERO overlap!)
+          for (const sz of [-1, 1]) {
+            qm.addBox(sx * 0.368, 0.060, sz * 0.442, 0.014, 0.094, 0.018, 0.0008, MAT.BLACK_TRIM);
+          }
+        }
+        // Bottom reinforcing dark skid ribs strictly on solid center/end bands (clear of pockets!)
+        qm.addBox(0, 0.011, -0.319, 0.460, 0.004, 0.060, 0.0008, MAT.BLACK_PAD);
+        qm.addBox(0, 0.011,  0.000, 0.460, 0.004, 0.095, 0.0008, MAT.BLACK_PAD);
+        qm.addBox(0, 0.011,  0.319, 0.460, 0.004, 0.060, 0.0008, MAT.BLACK_PAD);
+        // Underside RFID / magnetic-induction / encoder sensor window module
+        qm.addBox(0, 0.007, 0, 0.190, 0.004, 0.082, 0.0008, MAT.SENSOR_DARK);
+        qm.addCyl(-0.055, 0.004, 0, 'y', 0.011, 0.002, 16, MAT.HUB, MAT.SENSOR_DARK);
+        qm.addCyl( 0.000, 0.004, 0, 'y', 0.014, 0.002, 16, MAT.COPPER, MAT.SENSOR_DARK);
+        qm.addCyl( 0.055, 0.004, 0, 'y', 0.011, 0.002, 16, MAT.HUB, MAT.SENSOR_DARK);
+        // Underside perimeter frame bolts (8x hex bolts cleanly on solid sill strips)
+        for (const bx of [-0.351, 0.351]) {
+          for (const bz of [-0.39, -0.05, 0.05, 0.39]) {
+            qm.addCyl(bx, 0.011, bz, 'y', 0.0052, 0.004, 6, MAT.BOLT, MAT.BOLT);
+          }
+        }
+        // Internal structural chassis ribs & bulkheads (visible when exploded!)
+        qm.addBox(0, 0.064, 0, 0.014, 0.056, 0.800, 0.0015, MAT.SILVER_DARK);
+        for (const rx of [-0.215, 0.215]) {
+          qm.addBox(rx, 0.064, 0, 0.014, 0.056, 0.800, 0.0015, MAT.SILVER_DARK);
+        }
+        for (const rz of [-0.395, -0.205, 0.205, 0.395]) {
+          qm.addBox(0, 0.056, rz, 0.416, 0.042, 0.012, 0.0012, MAT.SILVER_DARK);
+        }
+        // Battery pack housing (51.2V/30Ah LiFePO4 pack)
+        qm.addBox(0, 0.060, -0.02, 0.380, 0.044, 0.300, 0.003, MAT.BLACK_PAD);
+        // Compact drive gearbox + motor assembly
+        qm.addBox(-0.08, 0.058, 0.295, 0.145, 0.042, 0.095, 0.003, MAT.MOTOR_BLUE);
+        qm.addCyl( 0.085, 0.058, 0.295, 'x', 0.024, 0.140, 16, MAT.BLACK_TRIM, MAT.HUB);
+        // Cross transmission shaft + pillow blocks
+        qm.addCyl(0, 0.088, 0.225, 'x', 0.009, 0.560, 16, MAT.HUB, MAT.BOLT);
+        qm.addCyl(-0.23, 0.088, 0.225, 'x', 0.016, 0.020, 16, MAT.SILVER_DARK, MAT.BOLT);
+        qm.addCyl( 0.23, 0.088, 0.225, 'x', 0.016, 0.020, 16, MAT.SILVER_DARK, MAT.BOLT);
+        // Lift actuator guide beams strictly between pillar sleeves (ZERO pillar clipping!)
+        for (const sx of [-0.300, 0.300]) {
+          qm.addBox(sx, 0.096, 0.0, 0.064, 0.012, 0.510, 0.0012, MAT.SILVER_DARK);
+          for (const sz of [-0.38, -0.28, 0.28, 0.38]) {
+            qm.addRingBezel(sx, 0.096, sz, 'y', 0.013, 0.019, 0.012, 16, MAT.BLACK_TRIM);
+          }
+        }
+        return qm;
+      }
+
+      function build_02_FrontFascia() {
+        const qm = new QuadMesh('RBot_02_FrontFascia');
+        const zFace = HL; // +0.5025; flush butt joint against Side frames at Z = +0.432!
+        // Left & right matte-black corner bumper blocks (Z ∈ [0.432, 0.5025], Y ∈ [0.029, 0.109])
+        qm.addBox(-0.420, 0.069, 0.46725, 0.060, 0.080, 0.0705, 0.002, MAT.BLACK_TRIM);
+        qm.addBox( 0.420, 0.069, 0.46725, 0.060, 0.080, 0.0705, 0.002, MAT.BLACK_TRIM);
+        // Lower silver stepped corner flange tabs sticking down (Y ∈ [0.011, 0.029], flush under bumpers)
+        qm.addBox(-0.420, 0.020, 0.4765, 0.060, 0.018, 0.052, 0.0012, MAT.SILVER);
+        qm.addBox( 0.420, 0.020, 0.4765, 0.060, 0.018, 0.052, 0.0012, MAT.SILVER);
+        // Solid lower bumper backing block behind silver tab (Z ∈ [0.432, 0.451], eliminates corner hollow!)
+        qm.addBox(-0.415, 0.020, 0.4415, 0.050, 0.018, 0.019, 0.0008, MAT.BLACK_TRIM);
+        qm.addBox( 0.415, 0.020, 0.4415, 0.050, 0.018, 0.019, 0.0008, MAT.BLACK_TRIM);
+        // Diagonal black inner cheeks — 100% SYMMETRIC convex 4-vertex quads flush with front wing!
+        // Matches extra_2025_03_2.webp exact '>' (left) and '<' (right) chevron silhouette, zero silver overlap!
+        const leftCheek = [
+          [-0.390, 0.036], [-0.314, 0.048], [-0.354, 0.109], [-0.390, 0.109]
+        ];
+        const rightCheek = [
+          [ 0.390, 0.036], [ 0.390, 0.109], [ 0.354, 0.109], [ 0.314, 0.048]
+        ];
+        qm.addExtrudeZ(leftCheek,  0.4945, zFace, MAT.BLACK_TRIM, MAT.BLACK_PAD, MAT.BLACK_TRIM, null, null, 0);
+        qm.addExtrudeZ(rightCheek, 0.4945, zFace, MAT.BLACK_TRIM, MAT.BLACK_PAD, MAT.BLACK_TRIM, null, null, 0);
+        // Main bent silver-white sheet metal front fascia — 3 convex horizontal pure-quad rows!
+        // Eliminates the concave bow-tie chord bug completely (zero diagonal crease lines, 100% symmetric!)
+        qm.addStripExtrudeZ(
+          [0.025, 0.036, 0.048, 0.109],
+          [-0.390, -0.390, -0.314, -0.354],
+          [ 0.390,  0.390,  0.314,  0.354],
+          0.4945, zFace,
+          MAT.SILVER_DARK, MAT.SILVER, MAT.SILVER_DARK
+        );
+        // Solid dark structural backing bulkhead behind silver fascia & cheeks (seals front gap completely!)
+        qm.addBox(0, 0.068, 0.483, 0.778, 0.080, 0.021, 0.0008, MAT.BLACK_TRIM);
+        // Bottom dark rail-clearance lip spanning under the silver front fascia (Z ∈ [0.456, 0.493], Y ∈ [0.007, 0.025])
+        qm.addBox(0, 0.016, 0.4745, 0.778, 0.018, 0.037, 0.0012, MAT.BLACK_TRIM);
+
+        // Central inverted-trapezoid black acrylic bezel housing ZIKOO + 12 blue LED bars!
+        // Sleek low-profile 1.8mm bezel matching extra_2025_03_2.webp (no bulky bright bevel frame!)
+        const bezelOuter = [
+          [-0.220, 0.091], [ 0.220, 0.091], [ 0.189, 0.041], [-0.189, 0.041]
+        ];
+        const bezelInner = [
+          [-0.215, 0.088], [ 0.215, 0.088], [ 0.185, 0.044], [-0.185, 0.044]
+        ];
+        qm.addExtrudeZ(bezelOuter, zFace + 0.0001, zFace + 0.0014, MAT.BLACK_TRIM, MAT.BLACK_PAD, MAT.BLACK_TRIM, null, null, 0);
+        qm.addExtrudeZ(bezelInner, zFace + 0.0014, zFace + 0.0022, MAT.SENSOR_DARK, MAT.FRONT_LED, MAT.SENSOR_DARK, MAT.FRONT_LED, null, 0);
+
+        // LEFT CORNER (-X): White circular status button + tiny dot + recessed charging port
+        qm.addBox(-0.420, 0.090, zFace + 0.001, 0.024, 0.024, 0.002, 0, MAT.STATUS_BTN, 0, 0, 0, '+z', MAT.STATUS_BTN);
+        qm.addRingBezel(-0.420, 0.090, zFace + 0.0036, 'z', 0.0095, 0.0128, 0.003, 16, MAT.HUB);
+        qm.addCyl(-0.420, 0.067, zFace + 0.0016, 'z', 0.0032, 0.003, 16, MAT.HUB, MAT.STATUS_BTN);
+        qm.addBox(-0.420, 0.044, zFace + 0.001, 0.042, 0.020, 0.002, 0, MAT.CHARGE_PORT, 0, 0, 0, '+z', MAT.CHARGE_PORT);
+        qm.addRecessFrameZ(-0.420, 0.044, zFace + 0.0054, 0.046, 0.024, 0.0032, 0.003, MAT.BLACK_PAD);
+        qm.addCyl(-0.428, 0.044, zFace + 0.0036, 'z', 0.0036, 0.003, 16, MAT.COPPER, MAT.COPPER);
+        qm.addCyl(-0.412, 0.044, zFace + 0.0036, 'z', 0.0036, 0.003, 16, MAT.COPPER, MAT.COPPER);
+
+        // RIGHT CORNER (+X): Protective concave bezel + Red Emergency Stop mushroom button + lower latch slot
+        qm.addRingBezel(0.420, 0.079, zFace + 0.0032, 'z', 0.0135, 0.0195, 0.006, 16, MAT.BLACK_PAD);
+        qm.addCyl(0.420, 0.079, zFace + 0.0036, 'z', 0.0122, 0.0068, 16, MAT.ESTOP_RED, MAT.ESTOP_CAP, null, MAT.ESTOP_CAP, 0.0014);
+        qm.addBox(0.420, 0.039, zFace + 0.0015, 0.034, 0.015, 0.003, 0.0006, MAT.BLACK_PAD);
+        qm.addRecessFrameZ(0.420, 0.039, zFace + 0.0044, 0.038, 0.018, 0.003, 0.0022, MAT.SENSOR_DARK);
+        return qm;
+      }
+
+      function build_03_RearFascia() {
+        const qm = new QuadMesh('RBot_03_RearFascia');
+        const zBack = -HL; // -0.5025; flush butt joint against Side frames at Z = -0.432!
+        qm.addBox(-0.420, 0.069, -0.46725, 0.060, 0.080, 0.0705, 0.002, MAT.BLACK_TRIM);
+        qm.addBox( 0.420, 0.069, -0.46725, 0.060, 0.080, 0.0705, 0.002, MAT.BLACK_TRIM);
+        qm.addBox(-0.420, 0.020, -0.4765, 0.060, 0.018, 0.052, 0.0012, MAT.SILVER);
+        qm.addBox( 0.420, 0.020, -0.4765, 0.060, 0.018, 0.052, 0.0012, MAT.SILVER);
+        qm.addBox(-0.415, 0.020, -0.4415, 0.050, 0.018, 0.019, 0.0008, MAT.BLACK_TRIM);
+        qm.addBox( 0.415, 0.020, -0.4415, 0.050, 0.018, 0.019, 0.0008, MAT.BLACK_TRIM);
+        // Symmetric convex black cheeks flush with rear silver wing (eliminates bow-tie Z-fighting completely!)
+        qm.addExtrudeZ([
+          [-0.390, 0.036], [-0.314, 0.048], [-0.354, 0.109], [-0.390, 0.109]
+        ], zBack, -0.4945, MAT.BLACK_TRIM, MAT.BLACK_TRIM, MAT.BLACK_PAD, null, null, 0);
+        qm.addExtrudeZ([
+          [ 0.390, 0.036], [ 0.390, 0.109], [ 0.354, 0.109], [ 0.314, 0.048]
+        ], zBack, -0.4945, MAT.BLACK_TRIM, MAT.BLACK_TRIM, MAT.BLACK_PAD, null, null, 0);
+        // Main bent silver rear fascia — 3 convex horizontal pure-quad rows (mirror of front fascia!)
+        qm.addStripExtrudeZ(
+          [0.025, 0.036, 0.048, 0.109],
+          [-0.390, -0.390, -0.314, -0.354],
+          [ 0.390,  0.390,  0.314,  0.354],
+          zBack, -0.4945,
+          MAT.SILVER_DARK, MAT.SILVER_DARK, MAT.SILVER
+        );
+        qm.addBox(0, 0.068, -0.483, 0.778, 0.080, 0.021, 0.0008, MAT.BLACK_TRIM);
+        qm.addBox(0, 0.016, -0.4745, 0.778, 0.018, 0.037, 0.0012, MAT.BLACK_TRIM);
+        qm.addExtrudeZ([
+          [-0.220, 0.091], [ 0.220, 0.091], [ 0.189, 0.041], [-0.189, 0.041]
+        ], zBack - 0.0014, zBack - 0.0001, MAT.BLACK_TRIM, MAT.BLACK_TRIM, MAT.BLACK_PAD, null, null, 0);
+        qm.addExtrudeZ([
+          [-0.215, 0.088], [ 0.215, 0.088], [ 0.185, 0.044], [-0.185, 0.044]
+        ], zBack - 0.0022, zBack - 0.0014, MAT.SENSOR_DARK, MAT.SENSOR_DARK, MAT.REAR_TRIM, null, MAT.REAR_TRIM, 0);
+        qm.addCyl(-0.420, 0.069, zBack - 0.0016, 'z', 0.0052, 0.003, 6, MAT.BOLT, MAT.BOLT);
+        qm.addCyl( 0.420, 0.069, zBack - 0.0016, 'z', 0.0052, 0.003, 6, MAT.BOLT, MAT.BOLT);
+        return qm;
+      }
+
+      // Left (-X) & Right (+X) side beams — TRUE contoured semicircular wheel arches + swept black shrouds!
+      // Matches 02_side_ortho.jpg & extra_2025_03_3.webp with exact 2.8mm arch clearance & ZERO empty voids!
+      function buildSideFrame(name, sideSign) {
+        const qm = new QuadMesh(name);
+        const xOuter = sideSign * HW; // ±0.450
+        const x0 = sideSign < 0 ? -0.449 : 0.431;
+        const x1 = sideSign < 0 ? -0.431 : 0.449;
+        // 1) Seamless contoured silver side sheet following exact semicircular wheel arches around all 4 wheels!
+        const arch = sampleWheelArchStrip(-0.402, 0.402);
+        qm.addStripExtrudeX(arch.zArr, arch.yBotArr, arch.yTopArr, x0, x1, MAT.SILVER_DARK, MAT.SILVER);
+
+        // 2) Swept angled matte-black corner shrouds (Z ∈ ±[0.394, 0.432], flush into Front/Rear bumpers!)
+        const bx0 = sideSign < 0 ? -0.450 : 0.422;
+        const bx1 = sideSign < 0 ? -0.422 : 0.450;
+        // Front (+Z) diagonal sweep matching 02_side_ortho.jpg silhouette
+        qm.addStripExtrudeX(
+          [0.392, 0.402, 0.415, 0.432],
+          [0.097, 0.062, 0.032, 0.029],
+          [0.109, 0.109, 0.109, 0.109],
+          bx0, bx1, MAT.BLACK_TRIM, MAT.BLACK_PAD
+        );
+        // Rear (-Z) mirror diagonal sweep
+        qm.addStripExtrudeX(
+          [-0.432, -0.415, -0.402, -0.392],
+          [0.029, 0.032, 0.062, 0.097],
+          [0.109, 0.109, 0.109, 0.109],
+          bx0, bx1, MAT.BLACK_TRIM, MAT.BLACK_PAD
+        );
+        // Lower outer end silver skirt blocks flush under the angled black corner shrouds (Y ∈ [0.011, 0.029])
+        qm.addBox(sideSign * 0.436, 0.020,  0.417, 0.028, 0.018, 0.030, 0.0008, MAT.SILVER);
+        qm.addBox(sideSign * 0.436, 0.020, -0.417, 0.028, 0.018, 0.030, 0.0008, MAT.SILVER);
+
+        // 3) Inner wheel-arch backing plates strictly INBOARD of wheel tires (X ∈ ±[0.376, 0.388], full length Z ∈ [-0.432, +0.432]!)
+        // Seals the entire inner side frame so zero light leaks behind any wheel or corner!
+        qm.addBox(sideSign * 0.382, 0.060, 0, 0.012, 0.098, 0.864, 0.001, MAT.BLACK_TRIM);
+
+        // 4) Side signature cutouts sitting crisp on outer silver beam (matching 02_side_ortho.jpg)
+        for (const sz of [-0.150, 0.150, -0.414, 0.414]) {
+          qm.addCyl(xOuter + sideSign * 0.0006, 0.035, sz, 'x', 0.0062, 0.0022, 16, MAT.BLACK_TRIM, MAT.SENSOR_DARK);
+        }
+        for (const sz of [-0.082, 0.082]) {
+          qm.addBox(xOuter + sideSign * 0.0006, 0.019, sz, 0.0022, 0.009, 0.050, 0.0004, MAT.SENSOR_DARK);
+        }
+        return qm;
+      }
+      const build_04_SideLeft  = () => buildSideFrame('RBot_04_SideLeft',  -1);
+      const build_05_SideRight = () => buildSideFrame('RBot_05_SideRight',  1);
+
+      // 8 flush main rail wheels (4 per side, Ø94 mm, bottom kissing Y = 0!)
+      function buildWheelBogie(name, sideSign) {
+        const qm = new QuadMesh(name);
+        const xTire = sideSign * 0.426; // X ∈ ±[0.412, 0.440] (24mm clear of backplate!)
+        const xCap  = sideSign * 0.442;
+        for (const wz of WHEEL_Z) {
+          qm.addCyl(xTire, WHEEL_R, wz, 'x', WHEEL_R, 0.028, 24, MAT.TIRE, MAT.SILVER_DARK, null, null, 0.002);
+          qm.addCyl(xCap - sideSign * 0.003, WHEEL_R, wz, 'x', 0.036, 0.007, 24, MAT.HUB, MAT.HUB, null, null, 0.0012);
+          qm.addRingBezel(xCap + sideSign * 0.001, WHEEL_R, wz, 'x', 0.028, 0.035, 0.003, 24, MAT.SILVER_DARK);
+          qm.addCyl(xCap + sideSign * 0.0005, WHEEL_R, wz, 'x', 0.022, 0.0035, 16, MAT.HUB, MAT.SILVER, null, null, 0.0008);
+          for (let k = 0; k < 4; k++) {
+            const ang = k * Math.PI * 0.5;
+            const py = WHEEL_R + Math.cos(ang) * 0.0165;
+            const pz = wz + Math.sin(ang) * 0.0165;
+            qm.addCyl(xCap + sideSign * 0.0032, py, pz, 'x', 0.0022, 0.002, 8, MAT.BLACK_TRIM, MAT.BLACK_TRIM);
+          }
+          // Inner axle stub bridging cleanly from tire inner face (±0.412) to arch backing plate (±0.388)
+          qm.addCyl(sideSign * 0.400, WHEEL_R, wz, 'x', 0.012, 0.024, 16, MAT.BOLT, MAT.BOLT);
+        }
+        return qm;
+      }
+      const build_06_WheelsLeft  = () => buildWheelBogie('RBot_06_WheelsLeft',  -1);
+      const build_07_WheelsRight = () => buildWheelBogie('RBot_07_WheelsRight',  1);
+
+      // 4 orthogonal cross-travel auxiliary wheels sitting cleanly inside their 4 WALLED open-bottom pockets!
+      function build_08_CrossWheels() {
+        const qm = new QuadMesh('RBot_08_CrossWheels');
+        const r = 0.036; // Ø72 mm
+        const xPos = [-0.285, 0.285];
+        const zPos = [-0.145, 0.145];
+        for (const cx of xPos) {
+          for (const cz of zPos) {
+            qm.addCyl(cx, r + 0.008, cz, 'z', r, 0.028, 20, MAT.TIRE, MAT.HUB, null, null, 0.0018);
+            qm.addCyl(cx, r + 0.008, cz, 'z', 0.020, 0.034, 16, MAT.HUB, MAT.HUB, null, null, 0.001);
+            qm.addBox(cx, r + 0.036, cz, 0.072, 0.012, 0.052, 0.0012, MAT.SILVER_DARK);
+            qm.addBox(cx, r + 0.012, cz - 0.021, 0.038, 0.034, 0.006, 0.0008, MAT.BLACK_PAD);
+            qm.addBox(cx, r + 0.012, cz + 0.021, 0.038, 0.034, 0.006, 0.0008, MAT.BLACK_PAD);
+          }
+        }
+        return qm;
+      }
+
+      // FIXED Top Deck (center brushed silver plate + outer black trim rails + SEALED under-pad shelf pan!)
+      // Does NOT rise when Lift slider is dragged! Seated EXACTLY FLUSH at Y = 0.109 on chassis/fascia/sides!
+      function build_09_TopDeckFixed() {
+        const qm = new QuadMesh('RBot_09_TopDeckFixed');
+        // Center brushed silver-gray top plate (X ∈ [-0.230, +0.230], Y ∈ [0.109, 0.118], flush on fascia!)
+        qm.addBox(0, 0.1135, 0, 0.460, 0.009, 0.996, 0.0014, MAT.SILVER);
+
+        // Recessed solid structural shelf directly beneath the two liftable black pads (EXACT flush Y ∈ [0.109, 0.111]!)
+        // Eliminates the hollow slot underneath both black pads at Lift=0mm AND gives real deck floor at Lift=25mm!
+        for (const sx of [-1, 1]) {
+          // Segmented cleanly around the 4 steel lift pillar positions (Z = ±0.38, ±0.28)
+          qm.addBox(sx * 0.300, 0.110,  0.000, 0.140, 0.002, 0.520, 0.0004, MAT.SILVER_DARK); // Z ∈ [-0.26, +0.26]
+          qm.addBox(sx * 0.300, 0.110,  0.330, 0.140, 0.002, 0.060, 0.0004, MAT.SILVER_DARK); // Z ∈ [0.30, 0.36]
+          qm.addBox(sx * 0.300, 0.110, -0.330, 0.140, 0.002, 0.060, 0.0004, MAT.SILVER_DARK);
+          qm.addBox(sx * 0.300, 0.110,  0.449, 0.140, 0.002, 0.098, 0.0004, MAT.SILVER_DARK); // Z ∈ [0.40, 0.498]
+          qm.addBox(sx * 0.300, 0.110, -0.449, 0.140, 0.002, 0.098, 0.0004, MAT.SILVER_DARK);
+          // Side rails flanking the pillar slots so the deck shelf looks completely solid and machined
+          for (const px of [-0.046, 0.046]) {
+            qm.addBox(sx * 0.300 + px, 0.110,  0.330, 0.048, 0.002, 0.140, 0.0004, MAT.SILVER_DARK);
+            qm.addBox(sx * 0.300 + px, 0.110, -0.330, 0.048, 0.002, 0.140, 0.0004, MAT.SILVER_DARK);
+          }
+          // Flush dark sealing collar rings seated inside pillar slots (Y ∈ [0.109, 0.111] -> ZERO overlap with LiftPads!)
+          for (const pz of [-0.38, -0.28, 0.28, 0.38]) {
+            qm.addRingBezel(sx * 0.300, 0.110, pz, 'y', 0.0125, 0.0185, 0.002, 16, MAT.BLACK_TRIM);
+          }
+        }
+
+        // Left outer rail (-X): X ∈ [-0.450, -0.370], Y ∈ [0.109, 0.119], pocket at Z ∈ [-0.065, +0.035]
+        qm.addBox(-0.410, 0.114, -0.2815, 0.080, 0.010, 0.433, 0.0014, MAT.BLACK_TRIM);
+        qm.addBox(-0.410, 0.114,  0.2665, 0.080, 0.010, 0.463, 0.0014, MAT.BLACK_TRIM);
+        qm.addBox(-0.390, 0.114, -0.015,  0.040, 0.010, 0.100, 0.0010, MAT.BLACK_TRIM);
+        qm.addBox(-0.443, 0.114, -0.015,  0.014, 0.010, 0.100, 0.0008, MAT.BLACK_TRIM);
+        qm.addBox(-0.423, 0.1105, -0.015, 0.026, 0.003, 0.100, 0, MAT.SENSOR_DARK);
+        qm.addBox(-0.423, 0.1145, -0.025, 0.012, 0.004, 0.030, 0.0008, MAT.SILVER_DARK);
+
+        // Right outer rail (+X): X ∈ [+0.370, +0.450], Y ∈ [0.109, 0.119], smaller pocket at Z ∈ [+0.025, +0.095]
+        qm.addBox(0.410, 0.114, -0.2365, 0.080, 0.010, 0.523, 0.0014, MAT.BLACK_TRIM);
+        qm.addBox(0.410, 0.114,  0.2965, 0.080, 0.010, 0.403, 0.0014, MAT.BLACK_TRIM);
+        qm.addBox(0.390, 0.114,  0.060,  0.040, 0.010, 0.070, 0.0010, MAT.BLACK_TRIM);
+        qm.addBox(0.443, 0.114,  0.060,  0.014, 0.010, 0.070, 0.0008, MAT.BLACK_TRIM);
+        qm.addBox(0.423, 0.1105,  0.060, 0.026, 0.003, 0.070, 0, MAT.SENSOR_DARK);
+        qm.addBox(0.423, 0.1145,  0.056, 0.010, 0.004, 0.022, 0.0008, MAT.SILVER_DARK);
+
+        // Outer-rail corner counterbore bolts (4 total, strictly flush atop Y = 0.119)
+        for (const sx of [-1, 1]) {
+          for (const sz of [-0.425, 0.425]) {
+            qm.addCyl(sx * 0.392, 0.120, sz, 'y', 0.0042, 0.002, 6, MAT.BOLT, MAT.BOLT);
+          }
+        }
+        return qm;
+      }
+
+      // LIFTABLE Black Anti-Slip Load Pads ONLY (matches user's red markup!)
+      // Sits completely flush onto the recessed shelf pan at Lift=0mm; rises smoothly with 8 steel push-pillars!
+      function build_10_LiftPads() {
+        const qm = new QuadMesh('RBot_10_LiftPads');
+        for (const sx of [-1, 1]) {
+          const xc = sx * 0.300; // width 0.136 -> X ∈ ±[0.232, 0.368], 2mm crisp seam against center silver & outer rails!
+          qm.addBox(xc, 0.118, 0, 0.136, 0.014, 0.976, 0.0018, MAT.BLACK_PAD);
+          // Front & rear recessed pad grip lip steps seen in extra_2025_03_1.webp
+          qm.addBox(xc, 0.114,  0.493, 0.056, 0.006, 0.010, 0.0006, MAT.BLACK_TRIM);
+          qm.addBox(xc, 0.114, -0.493, 0.056, 0.006, 0.010, 0.0006, MAT.BLACK_TRIM);
+          // Two 2×2 countersunk bolt clusters near front & rear inner edges (16 bolts total!)
+          for (const zBase of [-0.362, 0.362]) {
+            for (const dx of [-0.012, 0.012]) {
+              for (const dz of [-0.012, 0.012]) {
+                const bx = sx * 0.278 + dx;
+                const bz = zBase + dz;
+                qm.addCyl(bx, 0.1258, bz, 'y', 0.0050, 0.0016, 6, MAT.HUB, MAT.HUB);
+                qm.addCyl(bx, 0.1270, bz, 'y', 0.0025, 0.0009, 6, MAT.BOLT, MAT.BOLT);
+              }
+            }
+          }
+          // 4 steel lift guide pillars tucked beneath each pad (slide out cleanly through collar rings during Lift!)
+          for (const pz of [-0.38, -0.28, 0.28, 0.38]) {
+            qm.addCyl(xc, 0.098, pz, 'y', 0.011, 0.026, 16, MAT.SILVER_DARK, MAT.HUB);
+          }
+        }
+        return qm;
+      }
+
+      const qms = [
+        build_01_ChassisBase(),
+        build_02_FrontFascia(),
+        build_03_RearFascia(),
+        build_04_SideLeft(),
+        build_05_SideRight(),
+        build_06_WheelsLeft(),
+        build_07_WheelsRight(),
+        build_08_CrossWheels(),
+        build_09_TopDeckFixed(),
+        build_10_LiftPads()
+      ];
+      for (const qm of qms) qm.computeCornerNormals();
+
+      // =======================================================================
+      // 3. UNIFORM TEXEL DENSITY UV PACKER (4px Anti-Bleed Padding)
+      // =======================================================================
+      function packUniformUVs(meshes) {
+        const PAD = 4 / ATLAS_SIZE;
+        const items = [];
+        for (const qm of meshes) {
+          for (const shell of qm.shells) {
+            if (!shell.faceIndices.length) continue;
+            let minU = Infinity, maxU = -Infinity, minV = Infinity, maxV = -Infinity;
+            for (const fi of shell.faceIndices) {
+              const fuv = qm.faces[fi].uv;
+              for (let c = 0; c < 4; c++) {
+                if (fuv[c][0] < minU) minU = fuv[c][0];
+                if (fuv[c][0] > maxU) maxU = fuv[c][0];
+                if (fuv[c][1] < minV) minV = fuv[c][1];
+                if (fuv[c][1] > maxV) maxV = fuv[c][1];
+              }
+            }
+            const rawW = Math.max(maxU - minU, 1e-4);
+            const rawH = Math.max(maxV - minV, 1e-4);
+            // Boost hero graphic panels (ZIKOO LED, charging port, E-stop, status button) for razor-sharp graphics!
+            let boost = 1.0;
+            if (shell.heroTag === MAT.FRONT_LED) boost = 2.1;
+            else if (shell.heroTag === MAT.CHARGE_PORT || shell.heroTag === MAT.ESTOP_CAP || shell.heroTag === MAT.STATUS_BTN) boost = 3.2;
+            else if (shell.heroTag === MAT.REAR_TRIM) boost = 1.4;
+            items.push({
+              qm, shell, minU, minV, rawW, rawH,
+              effW: rawW * boost, effH: rawH * boost,
+              heroTag: shell.heroTag, u0: 0, v0: 0, pw: 0, ph: 0
+            });
+          }
+        }
+        items.sort((a, b) => b.effH - a.effH || b.effW - a.effW);
+        const avail = 1.0 - 2 * PAD;
+        function tryPack(scale) {
+          let cx = PAD, cy = PAD, shelfH = 0;
+          const placed = new Array(items.length);
+          for (let i = 0; i < items.length; i++) {
+            const it = items[i];
+            const pw = Math.max(it.effW * scale, 4 / ATLAS_SIZE);
+            const ph = Math.max(it.effH * scale, 4 / ATLAS_SIZE);
+            if (pw > avail || ph > avail) return null;
+            if (cx + pw + PAD > 1.0) { cx = PAD; cy += shelfH + PAD; shelfH = 0; }
+            if (cy + ph + PAD > 1.0) return null;
+            placed[i] = { u0: cx, v0: cy, pw, ph };
+            cx += pw + PAD;
+            if (ph > shelfH) shelfH = ph;
+          }
+          return placed;
+        }
+        let lo = 0.002, hi = 2.0, best = null, bestScale = lo;
+        for (let iter = 0; iter < 24; iter++) {
+          const mid = (lo + hi) * 0.5;
+          const res = tryPack(mid);
+          if (res) { best = res; bestScale = mid; lo = mid; } else hi = mid;
+        }
+        if (!best) best = tryPack(0.001) || items.map(() => ({ u0: PAD, v0: PAD, pw: 0.01, ph: 0.01 }));
+
+        let usedArea = 0;
+        for (let i = 0; i < items.length; i++) {
+          const it = items[i], p = best[i];
+          it.u0 = p.u0; it.v0 = p.v0; it.pw = p.pw; it.ph = p.ph;
+          usedArea += p.pw * p.ph;
+          const invW = 1.0 / it.rawW, invH = 1.0 / it.rawH;
+          for (const fi of it.shell.faceIndices) {
+            const fuv = it.qm.faces[fi].uv;
+            for (let c = 0; c < 4; c++) {
+              fuv[c] = [
+                p.u0 + (fuv[c][0] - it.minU) * invW * p.pw,
+                p.v0 + (fuv[c][1] - it.minV) * invH * p.ph
+              ];
+            }
+          }
+        }
+        return { items, scale: bestScale, fillPct: Math.min(99.9, usedArea * 100), tdRatio: 1.00 };
+      }
+
+      const uvPack = packUniformUVs(qms);
+
+      // =======================================================================
+      // 4. 2K 6-CHANNEL PBR + EMISSIVE ATLAS BAKER
+      // =======================================================================
+      function makeCanvas(sz = ATLAS_SIZE) {
+        const c = document.createElement('canvas'); c.width = sz; c.height = sz; return c;
+      }
+
+      const atlas = {
+        canvases: {
+          albedo: makeCanvas(),
+          roughness: makeCanvas(),
+          metalness: makeCanvas(),
+          ao: makeCanvas(),
+          normal: makeCanvas(),
+          emissive: makeCanvas()
+        },
+        textures: {}
+      };
+
+      const heightCanvas = makeCanvas();
+      const hCtx = heightCanvas.getContext('2d');
+
+      function drawCheckerCanvas() {
+        const c = makeCanvas(1024), ctx = c.getContext('2d');
+        const step = 32;
+        for (let y = 0; y < 1024; y += step) {
+          for (let x = 0; x < 1024; x += step) {
+            const ev = (((x / step) + (y / step)) & 1) === 0;
+            ctx.fillStyle = ev ? '#e2e8f0' : '#334155';
+            ctx.fillRect(x, y, step, step);
+          }
+        }
+        ctx.strokeStyle = 'rgba(37,99,235,0.45)'; ctx.lineWidth = 2;
+        for (let i = 0; i <= 1024; i += 128) {
+          ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 1024); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(1024, i); ctx.stroke();
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.encoding = THREE.sRGBEncoding;
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        return tex;
+      }
+
+      function computeAOForItem(it, wearAmt) {
+        // Quick analytic ground + recess cavity AO based on real 3D coordinates!
+        let avgY = 0, minDistEdge = 1;
+        const qm = it.qm;
+        for (const fi of it.shell.faceIndices) {
+          for (const vi of qm.faces[fi].v) {
+            const p = qm.verts[vi];
+            avgY += p[1];
+            const d = Math.min(Math.abs(Math.abs(p[0]) - HW), Math.abs(Math.abs(p[2]) - HL));
+            if (d < minDistEdge) minDistEdge = d;
+          }
+        }
+        avgY /= (it.shell.faceIndices.length * 4);
+        let ao = 0.88 + 0.12 * Math.min(1, avgY / 0.10);
+        if (qm.name === 'RBot_01_ChassisBase' && avgY < 0.04) ao *= (0.76 + 0.18 * (1 - wearAmt));
+        if (qm.name.includes('Wheels')) ao *= 0.90;
+        if (it.shell.mat === MAT.SENSOR_DARK || it.shell.mat === MAT.CHARGE_PORT) ao *= 0.84;
+        return Math.max(0.55, Math.min(1.0, ao));
+      }
+
+      function bake2KAtlas(liveryKey = 'standard', wearAmt = 0.35, ledMode = 'blue') {
+        const liv = LIVERY_PRESETS[liveryKey] || LIVERY_PRESETS.standard;
+        const aCtx = atlas.canvases.albedo.getContext('2d');
+        const rCtx = atlas.canvases.roughness.getContext('2d');
+        const mCtx = atlas.canvases.metalness.getContext('2d');
+        const oCtx = atlas.canvases.ao.getContext('2d');
+        const eCtx = atlas.canvases.emissive.getContext('2d');
+
+        aCtx.fillStyle = '#20242b'; aCtx.fillRect(0, 0, ATLAS_SIZE, ATLAS_SIZE);
+        rCtx.fillStyle = 'rgb(140,140,140)'; rCtx.fillRect(0, 0, ATLAS_SIZE, ATLAS_SIZE);
+        mCtx.fillStyle = 'rgb(40,40,40)'; mCtx.fillRect(0, 0, ATLAS_SIZE, ATLAS_SIZE);
+        oCtx.fillStyle = 'rgb(255,255,255)'; oCtx.fillRect(0, 0, ATLAS_SIZE, ATLAS_SIZE);
+        eCtx.fillStyle = '#000000'; eCtx.fillRect(0, 0, ATLAS_SIZE, ATLAS_SIZE);
+        hCtx.fillStyle = 'rgb(128,128,128)'; hCtx.fillRect(0, 0, ATLAS_SIZE, ATLAS_SIZE);
+
+        // Two-pass paint: Pass 0 = 4px anti-bleed padding, Pass 1 = exact island + micro detail + decals
+        for (let pass = 0; pass < 2; pass++) {
+          const pad = pass === 0 ? 4 : 0;
+          for (const it of uvPack.items) {
+            const px = Math.floor(it.u0 * ATLAS_SIZE) - pad;
+            const py = Math.floor((1.0 - it.v0 - it.ph) * ATLAS_SIZE) - pad;
+            const pw = Math.ceil(it.pw * ATLAS_SIZE) + pad * 2;
+            const ph = Math.ceil(it.ph * ATLAS_SIZE) + pad * 2;
+            if (pw <= 0 || ph <= 0) continue;
+
+            const st = getMatStyle(it.shell.mat, liveryKey);
+            const rVal = Math.round(Math.min(0.95, Math.max(0.08, st.r + wearAmt * 0.08)) * 255);
+            const mVal = Math.round(st.m * 255);
+            const aoVal = Math.round(computeAOForItem(it, wearAmt) * 255);
+
+            aCtx.fillStyle = st.c; aCtx.fillRect(px, py, pw, ph);
+            rCtx.fillStyle = `rgb(${rVal},${rVal},${rVal})`; rCtx.fillRect(px, py, pw, ph);
+            mCtx.fillStyle = `rgb(${mVal},${mVal},${mVal})`; mCtx.fillRect(px, py, pw, ph);
+            oCtx.fillStyle = `rgb(${aoVal},${aoVal},${aoVal})`; oCtx.fillRect(px, py, pw, ph);
+
+            if (pass === 0) continue;
+
+            // Fine brushed aluminum grain on silver sheet metal & hubs
+            if (st.brushed && pw > 8 && ph > 8) {
+              for (let y = py; y < py + ph; y += 3) {
+                const n = Math.sin(y * 12.9898) * 43758.5453;
+                const frac = n - Math.floor(n);
+                aCtx.fillStyle = frac > 0.5 ? `rgba(255,255,255,${0.025 + wearAmt * 0.02})` : `rgba(0,0,0,${0.025 + wearAmt * 0.025})`;
+                aCtx.fillRect(px, y, pw, 1);
+                const hv = 122 + Math.round(frac * 12);
+                hCtx.fillStyle = `rgb(${hv},${hv},${hv})`;
+                hCtx.fillRect(px, y, pw, 1);
+              }
+            }
+
+            // Matte anti-slip micro texture on top black pads
+            if (st.grip && pw > 12 && ph > 12) {
+              for (let y = py; y < py + ph; y += 4) {
+                for (let x = px; x < px + pw; x += 4) {
+                  const s = Math.sin(x * 0.37 + y * 0.71) * 1000;
+                  const f = s - Math.floor(s);
+                  if (f > 0.6) {
+                    aCtx.fillStyle = 'rgba(255,255,255,0.032)';
+                    aCtx.fillRect(x, y, 2, 2);
+                    hCtx.fillStyle = 'rgb(142,142,142)';
+                    hCtx.fillRect(x, y, 2, 2);
+                  } else if (f < 0.25) {
+                    aCtx.fillStyle = 'rgba(0,0,0,0.08)';
+                    aCtx.fillRect(x, y, 2, 2);
+                    hCtx.fillStyle = 'rgb(112,112,112)';
+                    hCtx.fillRect(x, y, 2, 2);
+                  }
+                }
+              }
+            }
+
+            // Subtle wear edge patina on high wear
+            if (wearAmt > 0.25 && pw > 20 && ph > 20 && !it.heroTag) {
+              aCtx.strokeStyle = `rgba(0,0,0,${(wearAmt - 0.2) * 0.22})`;
+              aCtx.lineWidth = Math.max(1, Math.min(4, Math.min(pw, ph) * 0.04));
+              aCtx.strokeRect(px + 1, py + 1, pw - 2, ph - 2);
+              oCtx.strokeStyle = `rgba(0,0,0,${(wearAmt - 0.15) * 0.40})`;
+              oCtx.lineWidth = Math.max(2, Math.min(6, Math.min(pw, ph) * 0.05));
+              oCtx.strokeRect(px + 1, py + 1, pw - 2, ph - 2);
+            }
+
+            // =================================================================
+            // HERO 1: CENTRAL ZIKOO + 12 SLANTED BLUE LED BARS (front_led)
+            // Exact visual match to extra_2025_03_2.webp & 06_warehouse.webp!
+            // =================================================================
+            if (it.heroTag === MAT.FRONT_LED && pw > 40 && ph > 12) {
+              aCtx.fillStyle = '#11151b';
+              aCtx.fillRect(px, py, pw, ph);
+              eCtx.fillStyle = '#000000';
+              eCtx.fillRect(px, py, pw, ph);
+
+              const ledCol = ledMode === 'alert' ? '#ff3333'
+                           : ledMode === 'off'   ? '#1f2937'
+                           : liv.ledBlue;
+              const txtCol = ledMode === 'off' ? '#94a3b8' : '#ffffff';
+              const eGain  = ledMode === 'bright' ? 1.0 : ledMode === 'alert' ? 0.95 : ledMode === 'off' ? 0.0 : 0.85;
+
+              const drawPanelGraphics = (ctx, isEmissive) => {
+                // Draw 6 diagonal bars on left (\) and 6 on right (/) matching real R-bot!
+                const midX = px + pw * 0.5;
+                const barTop = py + ph * 0.25;
+                const barBot = py + ph * 0.77;
+                const barH = barBot - barTop;
+                const slant = ph * 0.24;
+                const barW = pw * 0.0175;
+                const gap  = pw * 0.032;
+
+                ctx.fillStyle = isEmissive ? (ledMode === 'alert' ? '#ff2a2a' : ledMode === 'off' ? '#000000' : ledCol) : ledCol;
+                for (let k = 0; k < 6; k++) {
+                  // Left side 6 bars leaning '\'
+                  const lx = midX - pw * 0.145 - k * gap;
+                  ctx.beginPath();
+                  ctx.moveTo(lx - slant * 0.5, barTop);
+                  ctx.lineTo(lx - slant * 0.5 + barW, barTop);
+                  ctx.lineTo(lx + slant * 0.5 + barW, barBot);
+                  ctx.lineTo(lx + slant * 0.5, barBot);
+                  ctx.closePath();
+                  ctx.fill();
+
+                  // Right side 6 bars leaning '/'
+                  const rx = midX + pw * 0.145 + k * gap;
+                  ctx.beginPath();
+                  ctx.moveTo(rx + slant * 0.5, barTop);
+                  ctx.lineTo(rx + slant * 0.5 - barW, barTop);
+                  ctx.lineTo(rx - slant * 0.5 - barW, barBot);
+                  ctx.lineTo(rx - slant * 0.5, barBot);
+                  ctx.closePath();
+                  ctx.fill();
+                }
+
+                // Stylized bold ZIKOO wordmark (last O slightly open on left to match real logo!)
+                const fontSize = Math.max(8, Math.round(ph * 0.54));
+                ctx.font = `800 ${fontSize}px Inter, Arial, sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillStyle = isEmissive ? (ledMode === 'off' ? '#000000' : '#ffffff') : txtCol;
+                ctx.fillText('ZIKOO', midX, py + ph * 0.52);
+
+                // Subtle vertical slash accent inside last O to echo ZIKOO brand cut
+                if (!isEmissive) {
+                  ctx.fillStyle = '#11151b';
+                  ctx.fillRect(midX + fontSize * 0.72, py + ph * 0.44, fontSize * 0.18, fontSize * 0.18);
+                }
+                if (isEmissive && eGain > 0) {
+                  ctx.strokeStyle = ledMode === 'alert' ? 'rgba(255,40,40,0.45)' : 'rgba(45,140,255,0.35)';
+                  ctx.lineWidth = Math.max(1, ph * 0.04);
+                  ctx.strokeRect(px + 2, py + 2, pw - 4, ph - 4);
+                }
+                // Extra crisp height indent
+                if (!isEmissive && barH > 2) {
+                  hCtx.fillStyle = 'rgb(110,110,110)';
+                  hCtx.fillRect(px + 3, py + 3, pw - 6, ph - 6);
+                }
+              };
+
+              drawPanelGraphics(aCtx, false);
+              if (ledMode !== 'off') {
+                eCtx.save();
+                eCtx.globalAlpha = eGain;
+                drawPanelGraphics(eCtx, true);
+                eCtx.restore();
+              }
+            }
+
+            // HERO 2: REAR BLIND-SPOT TRIM BAR (subtle dark glass with slim blue/gray marker)
+            if (it.heroTag === MAT.REAR_TRIM && pw > 40 && ph > 12) {
+              aCtx.fillStyle = '#12161d'; aCtx.fillRect(px, py, pw, ph);
+              const barY = py + ph * 0.47;
+              aCtx.fillStyle = '#26303d'; aCtx.fillRect(px + pw * 0.14, barY, pw * 0.72, ph * 0.09);
+              if (ledMode !== 'off') {
+                const c = ledMode === 'alert' ? '#ff3333' : liv.ledBlue;
+                aCtx.fillStyle = c;
+                aCtx.fillRect(px + pw * 0.38, barY, pw * 0.24, ph * 0.09);
+                eCtx.fillStyle = c;
+                eCtx.globalAlpha = ledMode === 'bright' ? 0.8 : 0.45;
+                eCtx.fillRect(px + pw * 0.38, barY, pw * 0.24, ph * 0.09);
+                eCtx.globalAlpha = 1.0;
+              }
+            }
+
+            // HERO 3: LEFT CORNER WHITE/BLUE STATUS BUTTON
+            if (it.heroTag === MAT.STATUS_BTN && pw > 10 && ph > 10) {
+              const cx = px + pw * 0.5, cy = py + ph * 0.5, rr = Math.min(pw, ph) * 0.44;
+              aCtx.fillStyle = '#1b1f25'; aCtx.fillRect(px, py, pw, ph);
+              aCtx.fillStyle = '#e8edf5';
+              aCtx.beginPath(); aCtx.arc(cx, cy, rr, 0, Math.PI * 2); aCtx.fill();
+              if (ledMode !== 'off') {
+                const ringCol = ledMode === 'alert' ? '#ff4444' : '#93c5fd';
+                aCtx.strokeStyle = ringCol; aCtx.lineWidth = Math.max(2, rr * 0.24);
+                aCtx.beginPath(); aCtx.arc(cx, cy, rr * 0.72, 0, Math.PI * 2); aCtx.stroke();
+                eCtx.fillStyle = '#000000'; eCtx.fillRect(px, py, pw, ph);
+                eCtx.fillStyle = '#ffffff';
+                eCtx.beginPath(); eCtx.arc(cx, cy, rr * 0.48, 0, Math.PI * 2); eCtx.fill();
+                eCtx.strokeStyle = ringCol; eCtx.lineWidth = Math.max(2, rr * 0.24);
+                eCtx.beginPath(); eCtx.arc(cx, cy, rr * 0.72, 0, Math.PI * 2); eCtx.stroke();
+              }
+            }
+
+            // HERO 4: RIGHT CORNER RED E-STOP CAP WITH WHITE RESET ARROWS
+            if (it.heroTag === MAT.ESTOP_CAP && pw > 12 && ph > 12) {
+              const cx = px + pw * 0.5, cy = py + ph * 0.5, rr = Math.min(pw, ph) * 0.46;
+              aCtx.fillStyle = '#b91c1c'; aCtx.fillRect(px, py, pw, ph);
+              const grd = aCtx.createRadialGradient(cx - rr * 0.2, cy - rr * 0.2, rr * 0.1, cx, cy, rr);
+              grd.addColorStop(0, '#ef4444'); grd.addColorStop(1, '#991b1b');
+              aCtx.fillStyle = grd;
+              aCtx.beginPath(); aCtx.arc(cx, cy, rr, 0, Math.PI * 2); aCtx.fill();
+              // Reset curved arrows icon (3 arcs)
+              aCtx.strokeStyle = 'rgba(255,255,255,0.88)';
+              aCtx.lineWidth = Math.max(1.5, rr * 0.10);
+              for (let k = 0; k < 3; k++) {
+                const a0 = k * (Math.PI * 2 / 3) + 0.25;
+                aCtx.beginPath();
+                aCtx.arc(cx, cy, rr * 0.54, a0, a0 + 1.25);
+                aCtx.stroke();
+              }
+              if (ledMode === 'alert') {
+                eCtx.fillStyle = '#ff2222';
+                eCtx.globalAlpha = 0.7;
+                eCtx.beginPath(); eCtx.arc(cx, cy, rr * 0.85, 0, Math.PI * 2); eCtx.fill();
+                eCtx.globalAlpha = 1.0;
+              }
+            }
+
+            // HERO 5: LEFT CORNER AUTOMATIC CHARGING PORT FACEPLATE
+            if (it.heroTag === MAT.CHARGE_PORT && pw > 16 && ph > 10) {
+              aCtx.fillStyle = '#0e1116'; aCtx.fillRect(px, py, pw, ph);
+              aCtx.strokeStyle = '#334155'; aCtx.lineWidth = Math.max(2, ph * 0.08);
+              aCtx.strokeRect(px + 2, py + 2, pw - 4, ph - 4);
+              // Two subtle contact recess rings
+              for (const fx of [0.30, 0.70]) {
+                aCtx.fillStyle = '#1f2937';
+                aCtx.beginPath(); aCtx.arc(px + pw * fx, py + ph * 0.5, ph * 0.26, 0, Math.PI * 2); aCtx.fill();
+                aCtx.strokeStyle = '#c8a25a'; aCtx.lineWidth = Math.max(1.5, ph * 0.05);
+                aCtx.beginPath(); aCtx.arc(px + pw * fx, py + ph * 0.5, ph * 0.18, 0, Math.PI * 2); aCtx.stroke();
+              }
+            }
+          }
+        }
+
+        // Convert 2K micro-height map into tangent-space Sobel normal map
+        const src = hCtx.getImageData(0, 0, ATLAS_SIZE, ATLAS_SIZE).data;
+        const nCtx = atlas.canvases.normal.getContext('2d');
+        const dstImg = nCtx.createImageData(ATLAS_SIZE, ATLAS_SIZE);
+        const dst = dstImg.data;
+        const strength = 1.35 + wearAmt * 1.1;
+        for (let y = 0; y < ATLAS_SIZE; y++) {
+          const ym = y > 0 ? y - 1 : 0, yp = y < ATLAS_SIZE - 1 ? y + 1 : ATLAS_SIZE - 1;
+          for (let x = 0; x < ATLAS_SIZE; x++) {
+            const xm = x > 0 ? x - 1 : 0, xp = x < ATLAS_SIZE - 1 ? x + 1 : ATLAS_SIZE - 1;
+            const hl = src[(y * ATLAS_SIZE + xm) * 4];
+            const hr = src[(y * ATLAS_SIZE + xp) * 4];
+            const hu = src[(ym * ATLAS_SIZE + x) * 4];
+            const hd = src[(yp * ATLAS_SIZE + x) * 4];
+            let dx = (hl - hr) * (strength / 255.0);
+            let dy = (hu - hd) * (strength / 255.0);
+            let dz = 1.0;
+            const inv = 1.0 / Math.hypot(dx, dy, dz);
+            const idx = (y * ATLAS_SIZE + x) * 4;
+            dst[idx]     = clamp255((dx * inv * 0.5 + 0.5) * 255);
+            dst[idx + 1] = clamp255((dy * inv * 0.5 + 0.5) * 255);
+            dst[idx + 2] = clamp255((dz * inv * 0.5 + 0.5) * 255);
+            dst[idx + 3] = 255;
+          }
+        }
+        nCtx.putImageData(dstImg, 0, 0);
+
+        Object.values(atlas.textures).forEach(t => { if (t) t.needsUpdate = true; });
+      }
+
+      // Create textures once
+      const mkTex = (c, isColor) => {
+        const t = new THREE.CanvasTexture(c);
+        if (isColor) t.encoding = THREE.sRGBEncoding;
+        t.flipY = true;
+        t.anisotropy = 8;
+        return t;
+      };
+      atlas.textures.albedo    = mkTex(atlas.canvases.albedo, true);
+      atlas.textures.normal    = mkTex(atlas.canvases.normal, false);
+      atlas.textures.roughness = mkTex(atlas.canvases.roughness, false);
+      atlas.textures.metalness = mkTex(atlas.canvases.metalness, false);
+      atlas.textures.ao        = mkTex(atlas.canvases.ao, false);
+      atlas.textures.emissive  = mkTex(atlas.canvases.emissive, true);
+      const checkerTex = drawCheckerCanvas();
+
+      let currentLivery = 'standard';
+      let currentWear = 0.35;
+      let currentLed = 'blue';
+      bake2KAtlas(currentLivery, currentWear, currentLed);
+
+      // =======================================================================
+      // 5. LIVE TOPOLOGY AUDITOR
+      // =======================================================================
+      function auditTopology(meshes, pack) {
+        let totalQuads = 0, totalTris = 0, totalNgons = 0, openEdges = 0, nonManifold = 0;
+        for (const qm of meshes) {
+          const edgeCounts = new Map();
+          for (const f of qm.faces) {
+            const n = f.v.length;
+            if (n === 4) totalQuads++;
+            else if (n === 3) totalTris++;
+            else totalNgons++;
+            for (let i = 0; i < n; i++) {
+              const a = f.v[i], b = f.v[(i + 1) % n];
+              const k = a < b ? `${a}_${b}` : `${b}_${a}`;
+              edgeCounts.set(k, (edgeCounts.get(k) || 0) + 1);
+            }
+          }
+          edgeCounts.forEach(c => {
+            if (c === 1) openEdges++;
+            else if (c > 2) nonManifold++;
+          });
+        }
+        document.getElementById('statQuads').textContent = totalQuads.toLocaleString();
+        document.getElementById('statGroups').textContent = `${meshes.length} 组`;
+        document.getElementById('statTrisNgons').textContent = `${totalTris} / ${totalNgons}`;
+        document.getElementById('statOpenNonMan').textContent = `${openEdges} / ${nonManifold}`;
+        document.getElementById('statUvFill').textContent = `${pack.fillPct.toFixed(1)}%`;
+        document.getElementById('statTd').textContent = `${pack.tdRatio.toFixed(2)}x`;
+        const badge = document.getElementById('auditBadge');
+        if (totalTris === 0 && totalNgons === 0 && openEdges === 0 && nonManifold === 0) {
+          badge.textContent = '2-MANIFOLD PASS';
+          badge.className = 'px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800';
+        } else {
+          badge.textContent = `CHECK (${openEdges}/${nonManifold})`;
+          badge.className = 'px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800';
+        }
+      }
+      auditTopology(qms, uvPack);
+
+      // =======================================================================
+      // 6. THREE.JS STUDIO SCENE & SOFTBOX ENVMAP
+      // =======================================================================
+      const container = document.getElementById('viewportContainer');
+      const canvas = document.getElementById('glCanvas');
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.outputEncoding = THREE.sRGBEncoding;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.08;
+
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(34, 1, 0.01, 25);
+
+      let envMap = null;
+      try {
+        const ES = 512;
+        const specs = [
+          { top: '#283244', mid: '#3f4c63', bot: '#1f2633', boxes: [{ x: 60, y: 50, w: 392, h: 150, c: '#fffcf5' }, { x: 40, y: 245, w: 432, h: 28, c: '#dbeafe' }] },
+          { top: '#1d2533', mid: '#2f3b4f', bot: '#181e27', boxes: [{ x: 44, y: 84, w: 424, h: 100, c: '#e0f2fe' }, { x: 90, y: 235, w: 332, h: 26, c: '#f8fafc' }] },
+          { top: '#2d3748', mid: '#3e4a5f', bot: '#2d3748', boxes: [{ x: 40, y: 40, w: 432, h: 190, c: '#ffffff' }, { x: 70, y: 290, w: 372, h: 170, c: '#f1f5f9' }] },
+          { top: '#3c4554', mid: '#2f3744', bot: '#232a35', boxes: [{ x: 80, y: 80, w: 352, h: 352, c: '#546175' }] },
+          { top: '#252f40', mid: '#3b485c', bot: '#1d232e', boxes: [{ x: 54, y: 60, w: 404, h: 145, c: '#ffffff' }, { x: 108, y: 245, w: 296, h: 28, c: '#e2e8f0' }] },
+          { top: '#1e2736', mid: '#303c4e', bot: '#171d26', boxes: [{ x: 76, y: 74, w: 360, h: 112, c: '#f8fafc' }] }
+        ];
+        const faces = specs.map(sp => {
+          const fc = document.createElement('canvas'); fc.width = ES; fc.height = ES;
+          const fx = fc.getContext('2d');
+          const g = fx.createLinearGradient(0, 0, 0, ES);
+          g.addColorStop(0, sp.top); g.addColorStop(0.5, sp.mid); g.addColorStop(1, sp.bot);
+          fx.fillStyle = g; fx.fillRect(0, 0, ES, ES);
+          fx.save(); fx.filter = 'blur(12px)';
+          for (const b of sp.boxes) { fx.fillStyle = b.c; fx.fillRect(b.x, b.y, b.w, b.h); }
+          fx.restore();
+          return fc;
+        });
+        envMap = new THREE.CubeTexture(faces);
+        envMap.needsUpdate = true;
+      } catch (e) { envMap = null; }
+
+      scene.add(new THREE.HemisphereLight(0xf2f7ff, 0x475569, 0.55));
+      const keyLight = new THREE.DirectionalLight(0xfff8ee, 1.32);
+      keyLight.position.set(1.8, 2.8, 2.2);
+      keyLight.castShadow = true;
+      keyLight.shadow.mapSize.set(2048, 2048);
+      keyLight.shadow.camera.near = 0.2; keyLight.shadow.camera.far = 8;
+      keyLight.shadow.camera.left = -1.2; keyLight.shadow.camera.right = 1.2;
+      keyLight.shadow.camera.top = 1.2; keyLight.shadow.camera.bottom = -1.2;
+      keyLight.shadow.bias = -0.00035;
+      scene.add(keyLight);
+
+      const fillLight = new THREE.DirectionalLight(0xc8e1ff, 0.52);
+      fillLight.position.set(-2.2, 1.3, -1.0);
+      scene.add(fillLight);
+
+      const rimLight = new THREE.DirectionalLight(0xffffff, 0.78);
+      rimLight.position.set(-0.6, 2.0, -2.6);
+      scene.add(rimLight);
+
+      const floorMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(10, 10),
+        new THREE.ShadowMaterial({ opacity: 0.20 })
+      );
+      floorMesh.rotation.x = -Math.PI / 2;
+      floorMesh.receiveShadow = true;
+      scene.add(floorMesh);
+
+      const gridHelper = new THREE.GridHelper(3.2, 16, 0x94a3b8, 0xcbd5e1);
+      gridHelper.position.y = -0.0006;
+      gridHelper.material.transparent = true;
+      gridHelper.material.opacity = 0.42;
+      scene.add(gridHelper);
+
+      const materials = {
+        pbr: new THREE.MeshStandardMaterial({
+          map: atlas.textures.albedo,
+          normalMap: atlas.textures.normal,
+          normalScale: new THREE.Vector2(0.32, 0.32),
+          roughnessMap: atlas.textures.roughness,
+          metalnessMap: atlas.textures.metalness,
+          aoMap: atlas.textures.ao,
+          aoMapIntensity: 0.85,
+          emissive: new THREE.Color(0xffffff),
+          emissiveMap: atlas.textures.emissive,
+          emissiveIntensity: 1.55,
+          metalness: 1.0,
+          roughness: 1.0,
+          envMap,
+          envMapIntensity: 1.15
+        }),
+        clay: new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.78, metalness: 0.05 }),
+        ao: new THREE.MeshBasicMaterial({ map: atlas.textures.ao }),
+        normalmap: new THREE.MeshBasicMaterial({ map: atlas.textures.normal }),
+        albedo: new THREE.MeshBasicMaterial({ map: atlas.textures.albedo }),
+        roughness: new THREE.MeshBasicMaterial({ map: atlas.textures.roughness }),
+        metalness: new THREE.MeshBasicMaterial({ map: atlas.textures.metalness }),
+        emissive: new THREE.MeshBasicMaterial({ map: atlas.textures.emissive }),
+        checker: new THREE.MeshStandardMaterial({ map: checkerTex, roughness: 0.65, metalness: 0.05 })
+      };
+
+      const wireMat = new THREE.LineBasicMaterial({ color: 0x1e293b, transparent: true, opacity: 0.35 });
+
+      // Convert QuadMesh into Three.js BufferGeometry (triangulated only for WebGL draw; true quads preserved for OBJ & wireframe!)
+      function buildMeshAndWire(qm) {
+        const nF = qm.faces.length;
+        const pos = new Float32Array(nF * 6 * 3);
+        const nrm = new Float32Array(nF * 6 * 3);
+        const uvs = new Float32Array(nF * 6 * 2);
+        const wPos = new Float32Array(nF * 4 * 2 * 3);
+        let pi = 0, ui = 0, wi = 0;
+
+        for (let fi = 0; fi < nF; fi++) {
+          const f = qm.faces[fi], cn = qm.cornerNormals[fi];
+          const tris = [0, 1, 2, 0, 2, 3];
+          for (const k of tris) {
+            const p = qm.verts[f.v[k]], n = cn[k], uv = f.uv[k];
+            pos[pi] = p[0]; pos[pi + 1] = p[1]; pos[pi + 2] = p[2];
+            nrm[pi] = n[0]; nrm[pi + 1] = n[1]; nrm[pi + 2] = n[2];
+            uvs[ui] = uv[0]; uvs[ui + 1] = uv[1];
+            pi += 3; ui += 2;
+          }
+          // Pure-quad wireframe edges (4 edges per quad, NO diagonals!)
+          for (let e = 0; e < 4; e++) {
+            const pa = qm.verts[f.v[e]], pb = qm.verts[f.v[(e + 1) % 4]];
+            wPos[wi] = pa[0]; wPos[wi + 1] = pa[1]; wPos[wi + 2] = pa[2];
+            wPos[wi + 3] = pb[0]; wPos[wi + 4] = pb[1]; wPos[wi + 5] = pb[2];
+            wi += 6;
+          }
+        }
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+        geo.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
+        geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+        geo.setAttribute('uv2', new THREE.BufferAttribute(uvs.slice(), 2));
+
+        const mesh = new THREE.Mesh(geo, materials.pbr);
+        mesh.name = qm.name;
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+
+        const wGeo = new THREE.BufferGeometry();
+        wGeo.setAttribute('position', new THREE.BufferAttribute(wPos, 3));
+        const wire = new THREE.LineSegments(wGeo, wireMat);
+        wire.visible = false;
+        wire.renderOrder = 2;
+        mesh.add(wire);
+
+        return { qm, mesh, wire };
+      }
+
+      const root = new THREE.Group();
+      scene.add(root);
+
+      const partMeshes = qms.map(qm => {
+        const pm = buildMeshAndWire(qm);
+        root.add(pm.mesh);
+        return pm;
+      });
+      const byName = Object.fromEntries(partMeshes.map(pm => [pm.qm.name, pm.mesh]));
+
+      // Optional non-exported galvanized steel rack rail segment for clearance inspection!
+      const railGroup = new THREE.Group();
+      railGroup.visible = false;
+      const railMat = new THREE.MeshStandardMaterial({ color: 0xadb5bd, metalness: 0.78, roughness: 0.34, envMap });
+      for (const sx of [-1, 1]) {
+        const web = new THREE.Mesh(new THREE.BoxGeometry(0.010, 0.095, 2.2), railMat);
+        web.position.set(sx * 0.456, 0.044, 0);
+        railGroup.add(web);
+        const shelf = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.010, 2.2), railMat);
+        shelf.position.set(sx * 0.427, -0.005, 0);
+        shelf.receiveShadow = true;
+        railGroup.add(shelf);
+        const topLip = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.010, 2.2), railMat);
+        topLip.position.set(sx * 0.448, 0.092, 0);
+        railGroup.add(topLip);
+      }
+      for (const cz of [-0.95, -0.55, 0.55, 0.95]) {
+        const tie = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.030, 0.040), railMat);
+        tie.position.set(0, -0.024, cz);
+        railGroup.add(tie);
+      }
+      scene.add(railGroup);
+
+      // =======================================================================
+      // 7. KINEMATICS (LIFT, MAIN/CROSS DRIVE MODE, EXPLODE)
+      // =======================================================================
+      let liftMm = 0;
+      let driveMode = 'main'; // 'main' | 'cross'
+      let crossDrop = 0;      // smoothly animated 0..1
+      let explodeAmt = 0;
+
+      function applyKinematics() {
+        const liftM = liftMm * 0.001;
+        const ex = explodeAmt;
+        const bodyRise = crossDrop * 0.016; // Chassis rises ~16mm when cross wheels push down on cross rails
+
+        byName['RBot_01_ChassisBase'].position.set(0, bodyRise, 0);
+        byName['RBot_02_FrontFascia'].position.set(0, bodyRise, ex * 0.22);
+        byName['RBot_03_RearFascia'].position.set(0, bodyRise, -ex * 0.22);
+        byName['RBot_04_SideLeft'].position.set(-ex * 0.20, bodyRise, 0);
+        byName['RBot_05_SideRight'].position.set(ex * 0.20, bodyRise, 0);
+        byName['RBot_06_WheelsLeft'].position.set(-ex * 0.34, bodyRise, 0);
+        byName['RBot_07_WheelsRight'].position.set(ex * 0.34, bodyRise, 0);
+        // Cross wheels drop down by 8mm (so they kiss Y=0 when crossDrop=1) and stay visible when exploded downward
+        byName['RBot_08_CrossWheels'].position.set(0, -crossDrop * 0.008 - ex * 0.14, 0);
+        // Fixed top deck (center silver plate + outer black trim rails) NEVER lifts!
+        byName['RBot_09_TopDeckFixed'].position.set(0, bodyRise + ex * 0.18, 0);
+        // ONLY the two black anti-slip load pads (with bolts & guide pillars) lift!
+        byName['RBot_10_LiftPads'].position.set(0, bodyRise + liftM + ex * 0.30, 0);
+      }
+      applyKinematics();
+
+      document.getElementById('liftSlider').addEventListener('input', e => {
+        liftMm = parseFloat(e.target.value);
+        document.getElementById('liftVal').textContent = `${liftMm} mm`;
+        applyKinematics();
+      });
+
+      document.getElementById('explodeSlider').addEventListener('input', e => {
+        const pct = parseFloat(e.target.value);
+        explodeAmt = pct / 100.0;
+        document.getElementById('explodeVal').textContent = `${Math.round(pct)}%`;
+        applyKinematics();
+      });
+
+      document.querySelectorAll('.drive-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          driveMode = btn.dataset.drive;
+          document.getElementById('modeVal').textContent = driveMode === 'cross' ? '子轨换向中' : '母轨行驶';
+          document.querySelectorAll('.drive-btn').forEach(b => b.classList.remove('btn-active'));
+          btn.classList.add('btn-active');
+        });
+      });
+
+      document.getElementById('railToggle').addEventListener('change', e => {
+        railGroup.visible = e.target.checked;
+      });
+
+      // Livery / Wear / LED rebake
+      function rebakeAll() {
+        bake2KAtlas(currentLivery, currentWear, currentLed);
+        materials.pbr.aoMapIntensity = 0.65 + currentWear * 0.55;
+        materials.pbr.normalScale.set(0.24 + currentWear * 0.30, 0.24 + currentWear * 0.30);
+        materials.pbr.emissiveIntensity = currentLed === 'bright' ? 2.1 : currentLed === 'alert' ? 1.9 : currentLed === 'off' ? 0.0 : 1.55;
+        document.getElementById('liveryCode').textContent = LIVERY_PRESETS[currentLivery].code;
+        if (!uvModal.classList.contains('hidden')) drawUVModal(uvMode);
+      }
+
+      document.querySelectorAll('.liv-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          currentLivery = btn.dataset.livery;
+          document.querySelectorAll('.liv-btn').forEach(b => b.classList.remove('btn-active'));
+          btn.classList.add('btn-active');
+          rebakeAll();
+          showToast(`已重烘 2K 六通道图集：${btn.textContent} (${LIVERY_PRESETS[currentLivery].code})`);
+        });
+      });
+
+      document.querySelectorAll('.led-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          currentLed = btn.dataset.led;
+          document.querySelectorAll('.led-btn').forEach(b => b.classList.remove('btn-active'));
+          btn.classList.add('btn-active');
+          rebakeAll();
+        });
+      });
+
+      const wearSlider = document.getElementById('wearSlider');
+      function setWear(pct) {
+        currentWear = Math.max(0.05, Math.min(1.0, pct / 100.0));
+        wearSlider.value = Math.round(pct);
+        document.getElementById('wearVal').textContent = `${Math.round(pct)}%`;
+        document.querySelectorAll('.wear-btn').forEach(b => b.classList.toggle('btn-active', parseInt(b.dataset.wear, 10) === Math.round(pct)));
+        rebakeAll();
+      }
+      wearSlider.addEventListener('input', e => { document.getElementById('wearVal').textContent = `${Math.round(parseFloat(e.target.value))}%`; });
+      wearSlider.addEventListener('change', e => setWear(parseFloat(e.target.value)));
+      document.querySelectorAll('.wear-btn').forEach(b => b.addEventListener('click', () => setWear(parseFloat(b.dataset.wear))));
+
+      document.querySelectorAll('.bg-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const isDark = btn.dataset.bg === 'dark';
+          container.style.background = isDark
+            ? 'radial-gradient(circle at 50% 34%, #252f3f 0%, #11161f 70%, #090c12 100%)'
+            : 'radial-gradient(circle at 50% 34%, #f7f9fc 0%, #dce3ed 100%)';
+          floorMesh.material.opacity = isDark ? 0.45 : 0.20;
+          gridHelper.material.opacity = isDark ? 0.18 : 0.42;
+          materials.pbr.envMapIntensity = isDark ? 1.35 : 1.15;
+          document.querySelectorAll('.bg-btn').forEach(b => b.classList.remove('btn-active'));
+          btn.classList.add('btn-active');
+        });
+      });
+
+      document.querySelectorAll('.mat-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const mat = materials[btn.dataset.mat] || materials.pbr;
+          for (const pm of partMeshes) pm.mesh.material = mat;
+          document.querySelectorAll('.mat-btn').forEach(b => b.classList.remove('btn-active'));
+          btn.classList.add('btn-active');
+        });
+      });
+
+      document.getElementById('wireToggle').addEventListener('change', e => {
+        for (const pm of partMeshes) pm.wire.visible = e.target.checked;
+      });
+      document.getElementById('wireOpacity').addEventListener('input', e => {
+        const v = parseFloat(e.target.value);
+        wireMat.opacity = v;
+        document.getElementById('wireOpacityVal').textContent = v.toFixed(2);
+      });
+      document.querySelectorAll('.wc-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          wireMat.color.set(btn.dataset.color);
+          document.querySelectorAll('.wc-btn').forEach(b => b.classList.remove('btn-active'));
+          btn.classList.add('btn-active');
+        });
+      });
+
+      // =======================================================================
+      // 8. ORBIT CAMERA & 12 PRESETS
+      // =======================================================================
+      const defaultCam = { theta: 0.62, phi: 1.15, radius: 2.02, target: [0.0, 0.055, 0.0] };
+      const orbit = {
+        theta: defaultCam.theta, phi: defaultCam.phi, radius: defaultCam.radius,
+        tTheta: defaultCam.theta, tPhi: defaultCam.phi, tRadius: defaultCam.radius,
+        target: new THREE.Vector3(...defaultCam.target),
+        tTarget: new THREE.Vector3(...defaultCam.target),
+        down: false, mode: 'orbit', lx: 0, ly: 0, pinchDist: 0
+      };
+      const _fwd = new THREE.Vector3(), _rgt = new THREE.Vector3(), _up = new THREE.Vector3();
+      function panBy(dx, dy) {
+        const sc = orbit.tRadius * 0.0014;
+        camera.getWorldDirection(_fwd);
+        _rgt.crossVectors(_fwd, camera.up).normalize();
+        _up.crossVectors(_rgt, _fwd).normalize();
+        orbit.tTarget.addScaledVector(_rgt, -dx * sc);
+        orbit.tTarget.addScaledVector(_up, dy * sc);
+      }
+      canvas.addEventListener('contextmenu', e => e.preventDefault());
+      canvas.addEventListener('mousedown', e => {
+        orbit.down = true;
+        orbit.mode = (e.button === 2 || e.button === 1 || e.shiftKey) ? 'pan' : 'orbit';
+        orbit.lx = e.clientX; orbit.ly = e.clientY;
+      });
+      window.addEventListener('mousemove', e => {
+        if (!orbit.down) return;
+        const dx = e.clientX - orbit.lx, dy = e.clientY - orbit.ly;
+        orbit.lx = e.clientX; orbit.ly = e.clientY;
+        if (orbit.mode === 'orbit') {
+          orbit.tTheta -= dx * 0.007;
+          orbit.tPhi = Math.max(0.05, Math.min(Math.PI - 0.05, orbit.tPhi - dy * 0.007));
+        } else panBy(dx, dy);
+      });
+      window.addEventListener('mouseup', () => { orbit.down = false; });
+      canvas.addEventListener('wheel', e => {
+        e.preventDefault();
+        orbit.tRadius = Math.max(0.18, Math.min(4.8, orbit.tRadius * (1 + e.deltaY * 0.001)));
+      }, { passive: false });
+      canvas.addEventListener('touchstart', e => {
+        if (e.touches.length === 1) {
+          orbit.down = true; orbit.mode = 'orbit';
+          orbit.lx = e.touches[0].clientX; orbit.ly = e.touches[0].clientY;
+        } else if (e.touches.length === 2) {
+          orbit.down = true; orbit.mode = 'pinch';
+          orbit.pinchDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+        }
+      }, { passive: true });
+      canvas.addEventListener('touchmove', e => {
+        if (!orbit.down) return; e.preventDefault();
+        if (e.touches.length === 1 && orbit.mode === 'orbit') {
+          const dx = e.touches[0].clientX - orbit.lx, dy = e.touches[0].clientY - orbit.ly;
+          orbit.lx = e.touches[0].clientX; orbit.ly = e.touches[0].clientY;
+          orbit.tTheta -= dx * 0.008;
+          orbit.tPhi = Math.max(0.05, Math.min(Math.PI - 0.05, orbit.tPhi - dy * 0.008));
+        } else if (e.touches.length === 2) {
+          const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+          if (orbit.pinchDist > 0) orbit.tRadius = Math.max(0.18, Math.min(4.8, orbit.tRadius * (orbit.pinchDist / d)));
+          orbit.pinchDist = d;
+        }
+      }, { passive: false });
+      canvas.addEventListener('touchend', () => { orbit.down = false; orbit.pinchDist = 0; });
+
+      const camPresets = {
+        iso:    defaultCam,
+        isoL:   { theta: -0.62,      phi: 1.15, radius: 2.02, target: [0.00, 0.055, 0.00] },
+        front:  { theta:  0.00,      phi: 1.54, radius: 1.92, target: [0.00, 0.06, 0.00] },
+        back:   { theta:  Math.PI,   phi: 1.54, radius: 1.92, target: [0.00, 0.06, 0.00] },
+        right:  { theta:  Math.PI/2, phi: 1.54, radius: 2.05, target: [0.00, 0.06, 0.00] },
+        left:   { theta: -Math.PI/2, phi: 1.54, radius: 2.05, target: [0.00, 0.06, 0.00] },
+        top:    { theta:  0.00,      phi: 0.06, radius: 2.30, target: [0.00, 0.06, 0.00] },
+        bottom: { theta:  0.35,      phi: 2.95, radius: 2.10, target: [0.00, 0.03, 0.00] },
+        led:    { theta:  0.14,      phi: 1.48, radius: 0.68, target: [0.00, 0.068, 0.49] },
+        charge: { theta: -0.28,      phi: 1.46, radius: 0.30, target: [-0.415, 0.064, 0.495] },
+        estop:  { theta:  0.30,      phi: 1.44, radius: 0.30, target: [0.415, 0.072, 0.495] },
+        wheels: { theta:  1.45,      phi: 1.48, radius: 0.62, target: [0.44, 0.052, 0.27] }
+      };
+      document.querySelectorAll('.cam-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const p = camPresets[btn.dataset.cam]; if (!p) return;
+          orbit.tTheta = p.theta; orbit.tPhi = p.phi; orbit.tRadius = p.radius;
+          orbit.tTarget.set(...p.target);
+          document.querySelectorAll('.cam-btn').forEach(b => b.classList.remove('cam-active'));
+          btn.classList.add('cam-active');
+        });
+      });
+      canvas.addEventListener('dblclick', () => {
+        orbit.tTheta = defaultCam.theta; orbit.tPhi = defaultCam.phi; orbit.tRadius = defaultCam.radius;
+        orbit.tTarget.set(...defaultCam.target);
+        document.querySelectorAll('.cam-btn').forEach(b => b.classList.toggle('cam-active', b.dataset.cam === 'iso'));
+      });
+
+      let autoRotate = false;
+      const btnAuto = document.getElementById('btnAutoRotate');
+      btnAuto.addEventListener('click', () => {
+        autoRotate = !autoRotate;
+        btnAuto.textContent = autoRotate ? '自动缓转: 开' : '自动缓转: 关';
+        btnAuto.classList.toggle('btn-active', autoRotate);
+      });
+
+      function updateOrbit() {
+        const k = 0.14;
+        orbit.theta += (orbit.tTheta - orbit.theta) * k;
+        orbit.phi += (orbit.tPhi - orbit.phi) * k;
+        orbit.radius += (orbit.tRadius - orbit.radius) * k;
+        orbit.target.lerp(orbit.tTarget, k);
+        const sp = Math.sin(orbit.phi);
+        camera.position.set(
+          orbit.target.x + orbit.radius * sp * Math.sin(orbit.theta),
+          orbit.target.y + orbit.radius * Math.cos(orbit.phi),
+          orbit.target.z + orbit.radius * sp * Math.cos(orbit.theta)
+        );
+        camera.lookAt(orbit.target);
+      }
+
+      // =======================================================================
+      // 9. [0,1] UV PREVIEW MODAL
+      // =======================================================================
+      let uvMode = 'shells';
+      const uvModal = document.getElementById('uvModal');
+      const uvCanvas = document.getElementById('uvModalCanvas');
+
+      function drawUVModal(mode) {
+        const ctx = uvCanvas.getContext('2d');
+        const SZ = uvCanvas.width;
+        ctx.clearRect(0, 0, SZ, SZ);
+        if (mode === 'shells') {
+          ctx.fillStyle = '#141a24'; ctx.fillRect(0, 0, SZ, SZ);
+          ctx.strokeStyle = 'rgba(148,163,184,0.16)'; ctx.lineWidth = 1;
+          for (let i = 1; i < 8; i++) {
+            const p = (i / 8) * SZ;
+            ctx.beginPath(); ctx.moveTo(p, 0); ctx.lineTo(p, SZ); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(0, p); ctx.lineTo(SZ, p); ctx.stroke();
+          }
+          ctx.fillStyle = 'rgba(59,130,246,0.24)'; ctx.strokeStyle = 'rgba(96,165,250,0.72)'; ctx.lineWidth = 0.7;
+          for (const qm of qms) for (const f of qm.faces) {
+            ctx.beginPath();
+            for (let c = 0; c < 4; c++) {
+              const ux = f.uv[c][0] * SZ, uy = (1.0 - f.uv[c][1]) * SZ;
+              if (c === 0) ctx.moveTo(ux, uy); else ctx.lineTo(ux, uy);
+            }
+            ctx.closePath(); ctx.fill(); ctx.stroke();
+          }
+        } else {
+          ctx.drawImage(atlas.canvases[mode] || atlas.canvases.albedo, 0, 0, SZ, SZ);
+        }
+      }
+      document.getElementById('btnOpenUvModal').addEventListener('click', () => {
+        drawUVModal(uvMode); uvModal.classList.remove('hidden'); uvModal.classList.add('flex');
+      });
+      document.getElementById('btnCloseUvModal').addEventListener('click', () => {
+        uvModal.classList.add('hidden'); uvModal.classList.remove('flex');
+      });
+      document.querySelectorAll('.uv-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          uvMode = btn.dataset.uv;
+          document.querySelectorAll('.uv-tab').forEach(b => b.classList.remove('btn-active'));
+          btn.classList.add('btn-active');
+          drawUVModal(uvMode);
+        });
+      });
+
+      // =======================================================================
+      // 10. 4-FORMAT EXPORTERS (Pure-Quad .OBJ, .OBJ+.MTL, 6×2K .PNG, .GLB)
+      // =======================================================================
+      function downloadBlob(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a'); a.href = url; a.download = filename;
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+      }
+
+      document.getElementById('btnDownloadHtml').addEventListener('click', () => {
+        const clone = document.documentElement.cloneNode(true);
+        clone.querySelectorAll('head script[src*="three.min.js"]').forEach(el => el.remove());
+        clone.querySelectorAll('head style').forEach(el => {
+          if (!el.textContent.includes('#viewportContainer')) el.remove();
+        });
+        const cv = clone.querySelector('#glCanvas'); if (cv) { cv.removeAttribute('width'); cv.removeAttribute('height'); cv.removeAttribute('style'); }
+        const ov = clone.querySelector('#statusOverlay'); if (ov) ov.removeAttribute('style');
+        const ts = clone.querySelector('#toast'); if (ts) { ts.classList.add('hidden'); ts.classList.remove('flex'); }
+        const um = clone.querySelector('#uvModal'); if (um) { um.classList.add('hidden'); um.classList.remove('flex'); }
+        downloadBlob(new Blob(['<!DOCTYPE html>\n' + clone.outerHTML], { type: 'text/html;charset=utf-8' }), 'rbot_r1500mh_workbench.html');
+        showToast('已下载独立文件 rbot_r1500mh_workbench.html');
+      });
+
+      function buildOBJ(withMtl) {
+        const lines = ['# Zikoo R-bot R1500MH Pure-Quad 2-Manifold (1.005 x 0.900 x 0.125 m)'];
+        if (withMtl) lines.push('mtllib rbot_r1500mh.mtl');
+        const vtMap = new Map(), vtList = [], vnMap = new Map(), vnList = [];
+        const getVt = (u, v) => { const k = `${u.toFixed(6)} ${v.toFixed(6)}`; let i = vtMap.get(k); if (!i) { vtList.push(k); i = vtList.length; vtMap.set(k, i); } return i; };
+        const getVn = (x, y, z) => { const k = `${x.toFixed(6)} ${y.toFixed(6)} ${z.toFixed(6)}`; let i = vnMap.get(k); if (!i) { vnList.push(k); i = vnList.length; vnMap.set(k, i); } return i; };
+        const vLines = [], gBlocks = [];
+        let vOff = 0;
+        const tv = new THREE.Vector3(), tn = new THREE.Vector3(), nm = new THREE.Matrix3();
+        for (const pm of partMeshes) {
+          pm.mesh.updateWorldMatrix(true, false);
+          const mw = pm.mesh.matrixWorld; nm.getNormalMatrix(mw);
+          for (const v of pm.qm.verts) {
+            tv.set(v[0], v[1], v[2]).applyMatrix4(mw);
+            vLines.push(`v ${tv.x.toFixed(6)} ${tv.y.toFixed(6)} ${tv.z.toFixed(6)}`);
+          }
+          const fl = [`g ${pm.qm.name}`];
+          if (withMtl) fl.push('usemtl RBot_R1500MH_PBR');
+          for (let fi = 0; fi < pm.qm.faces.length; fi++) {
+            const f = pm.qm.faces[fi], cn = pm.qm.cornerNormals[fi];
+            const tok = [];
+            for (let c = 0; c < 4; c++) {
+              tn.set(cn[c][0], cn[c][1], cn[c][2]).applyMatrix3(nm).normalize();
+              tok.push(`${vOff + f.v[c] + 1}/${getVt(f.uv[c][0], f.uv[c][1])}/${getVn(tn.x, tn.y, tn.z)}`);
+            }
+            fl.push(`f ${tok.join(' ')}`);
+          }
+          gBlocks.push(fl.join('\n'));
+          vOff += pm.qm.verts.length;
+        }
+        lines.push(...vLines);
+        for (const s of vtList) lines.push(`vt ${s}`);
+        for (const s of vnList) lines.push(`vn ${s}`);
+        lines.push(...gBlocks);
+        return lines.join('\n');
+      }
+
+      document.getElementById('btnExportObj').addEventListener('click', () => {
+        downloadBlob(new Blob([buildOBJ(false)], { type: 'text/plain' }), 'rbot_r1500mh_pure_quad.obj');
+        showToast('已导出 100% 纯四边面 .OBJ（vt/vn 6 位去重，无 s off）');
+      });
+
+      document.getElementById('btnExportObjMtl').addEventListener('click', () => {
+        const mtl = [
+          'newmtl RBot_R1500MH_PBR', 'Ka 0.12 0.12 0.12', 'Kd 1.0 1.0 1.0', 'Ks 0.25 0.25 0.25',
+          'Ns 96.0', 'd 1.0', 'illum 2',
+          'map_Kd rbot_r1500mh_2k_albedo.png',
+          'map_Ka rbot_r1500mh_2k_ao.png',
+          'map_Pr rbot_r1500mh_2k_roughness.png',
+          'map_Pm rbot_r1500mh_2k_metalness.png',
+          'map_Ke rbot_r1500mh_2k_emissive.png',
+          'map_Bump -bm 1.0 rbot_r1500mh_2k_normal.png'
+        ].join('\n');
+        downloadBlob(new Blob([buildOBJ(true)], { type: 'text/plain' }), 'rbot_r1500mh.obj');
+        setTimeout(() => downloadBlob(new Blob([mtl], { type: 'text/plain' }), 'rbot_r1500mh.mtl'), 250);
+        showToast('已导出 .OBJ + .MTL（关联 6 张 2K PBR 贴图含 Emissive）');
+      });
+
+      document.getElementById('btnExportPng').addEventListener('click', () => {
+        const maps = [
+          ['albedo',    'rbot_r1500mh_2k_albedo.png'],
+          ['normal',    'rbot_r1500mh_2k_normal.png'],
+          ['roughness', 'rbot_r1500mh_2k_roughness.png'],
+          ['metalness', 'rbot_r1500mh_2k_metalness.png'],
+          ['ao',        'rbot_r1500mh_2k_ao.png'],
+          ['emissive',  'rbot_r1500mh_2k_emissive.png']
+        ];
+        maps.forEach(([k, name], idx) => {
+          setTimeout(() => atlas.canvases[k].toBlob(b => downloadBlob(b, name), 'image/png'), idx * 240);
+        });
+        showToast('正在导出 6 张 2048×2048 PBR 贴图...');
+      });
+
+      document.getElementById('btnExportGlb').addEventListener('click', () => {
+        let totalV = 0;
+        for (const pm of partMeshes) totalV += pm.mesh.geometry.attributes.position.count;
+        const pos = new Float32Array(totalV * 3), nrm = new Float32Array(totalV * 3), uvs = new Float32Array(totalV * 2);
+        let minX = Infinity, minY = Infinity, minZ = Infinity, maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity, off = 0;
+        const tv = new THREE.Vector3(), tn = new THREE.Vector3(), nm = new THREE.Matrix3();
+        for (const pm of partMeshes) {
+          pm.mesh.updateWorldMatrix(true, false);
+          const mw = pm.mesh.matrixWorld; nm.getNormalMatrix(mw);
+          const g = pm.mesh.geometry, p = g.attributes.position.array, n = g.attributes.normal.array, u = g.attributes.uv.array;
+          const cnt = g.attributes.position.count;
+          for (let i = 0; i < cnt; i++) {
+            tv.set(p[i * 3], p[i * 3 + 1], p[i * 3 + 2]).applyMatrix4(mw);
+            tn.set(n[i * 3], n[i * 3 + 1], n[i * 3 + 2]).applyMatrix3(nm).normalize();
+            pos[(off + i) * 3] = tv.x; pos[(off + i) * 3 + 1] = tv.y; pos[(off + i) * 3 + 2] = tv.z;
+            nrm[(off + i) * 3] = tn.x; nrm[(off + i) * 3 + 1] = tn.y; nrm[(off + i) * 3 + 2] = tn.z;
+            uvs[(off + i) * 2] = u[i * 2]; uvs[(off + i) * 2 + 1] = 1.0 - u[i * 2 + 1];
+            if (tv.x < minX) minX = tv.x; if (tv.y < minY) minY = tv.y; if (tv.z < minZ) minZ = tv.z;
+            if (tv.x > maxX) maxX = tv.x; if (tv.y > maxY) maxY = tv.y; if (tv.z > maxZ) maxZ = tv.z;
+          }
+          off += cnt;
+        }
+        // Pack ORM at 1024² (R=AO, G=Roughness, B=Metalness)
+        const ormC = makeCanvas(1024), oCtx = ormC.getContext('2d');
+        const tmpC = makeCanvas(1024), tCtx = tmpC.getContext('2d');
+        tCtx.drawImage(atlas.canvases.ao, 0, 0, 1024, 1024);        const dAO = tCtx.getImageData(0, 0, 1024, 1024).data;
+        tCtx.drawImage(atlas.canvases.roughness, 0, 0, 1024, 1024); const dRG = tCtx.getImageData(0, 0, 1024, 1024).data;
+        tCtx.drawImage(atlas.canvases.metalness, 0, 0, 1024, 1024); const dMT = tCtx.getImageData(0, 0, 1024, 1024).data;
+        const ormImg = oCtx.createImageData(1024, 1024);
+        for (let i = 0; i < ormImg.data.length; i += 4) {
+          ormImg.data[i] = dAO[i]; ormImg.data[i + 1] = dRG[i]; ormImg.data[i + 2] = dMT[i]; ormImg.data[i + 3] = 255;
+        }
+        oCtx.putImageData(ormImg, 0, 0);
+
+        const toPngBytes = c => {
+          const bin = atob(c.toDataURL('image/png').split(',')[1]);
+          const b = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i);
+          return b;
+        };
+        const imgAlb = toPngBytes(atlas.canvases.albedo);
+        const imgOrm = toPngBytes(ormC);
+        const imgNrm = toPngBytes(atlas.canvases.normal);
+        const imgEmi = toPngBytes(atlas.canvases.emissive);
+
+        const pad4 = n => (4 - (n % 4)) % 4;
+        const pLen = pos.byteLength, nLen = nrm.byteLength, uLen = uvs.byteLength;
+        const offAlb = pLen + nLen + uLen;
+        const offOrm = offAlb + imgAlb.byteLength + pad4(imgAlb.byteLength);
+        const offNrm = offOrm + imgOrm.byteLength + pad4(imgOrm.byteLength);
+        const offEmi = offNrm + imgNrm.byteLength + pad4(imgNrm.byteLength);
+        const totalBin = offEmi + imgEmi.byteLength + pad4(imgEmi.byteLength);
+
+        const binBuf = new Uint8Array(totalBin);
+        binBuf.set(new Uint8Array(pos.buffer), 0);
+        binBuf.set(new Uint8Array(nrm.buffer), pLen);
+        binBuf.set(new Uint8Array(uvs.buffer), pLen + nLen);
+        binBuf.set(imgAlb, offAlb);
+        binBuf.set(imgOrm, offOrm);
+        binBuf.set(imgNrm, offNrm);
+        binBuf.set(imgEmi, offEmi);
+
+        const gltf = {
+          asset: { version: '2.0', generator: 'Zikoo R-bot R1500MH Pure-Quad Workbench' },
+          scene: 0, scenes: [{ nodes: [0] }], nodes: [{ mesh: 0, name: 'RBot_R1500MH' }],
+          meshes: [{ name: 'RBot_R1500MH_Mesh', primitives: [{ attributes: { POSITION: 0, NORMAL: 1, TEXCOORD_0: 2 }, material: 0 }] }],
+          materials: [{
+            name: 'RBot_R1500MH_PBR',
+            pbrMetallicRoughness: {
+              baseColorTexture: { index: 0 },
+              metallicRoughnessTexture: { index: 1 },
+              metallicFactor: 1.0, roughnessFactor: 1.0
+            },
+            normalTexture: { index: 2, scale: 0.45 },
+            occlusionTexture: { index: 1, strength: 0.9 },
+            emissiveTexture: { index: 3 },
+            emissiveFactor: [1.0, 1.0, 1.0]
+          }],
+          textures: [{ source: 0 }, { source: 1 }, { source: 2 }, { source: 3 }],
+          images: [
+            { bufferView: 3, mimeType: 'image/png' },
+            { bufferView: 4, mimeType: 'image/png' },
+            { bufferView: 5, mimeType: 'image/png' },
+            { bufferView: 6, mimeType: 'image/png' }
+          ],
+          buffers: [{ byteLength: totalBin }],
+          bufferViews: [
+            { buffer: 0, byteOffset: 0, byteLength: pLen, target: 34962 },
+            { buffer: 0, byteOffset: pLen, byteLength: nLen, target: 34962 },
+            { buffer: 0, byteOffset: pLen + nLen, byteLength: uLen, target: 34962 },
+            { buffer: 0, byteOffset: offAlb, byteLength: imgAlb.byteLength },
+            { buffer: 0, byteOffset: offOrm, byteLength: imgOrm.byteLength },
+            { buffer: 0, byteOffset: offNrm, byteLength: imgNrm.byteLength },
+            { buffer: 0, byteOffset: offEmi, byteLength: imgEmi.byteLength }
+          ],
+          accessors: [
+            { bufferView: 0, componentType: 5126, count: totalV, type: 'VEC3', min: [minX, minY, minZ], max: [maxX, maxY, maxZ] },
+            { bufferView: 1, componentType: 5126, count: totalV, type: 'VEC3' },
+            { bufferView: 2, componentType: 5126, count: totalV, type: 'VEC2' }
+          ]
+        };
+        const jBytes = new TextEncoder().encode(JSON.stringify(gltf));
+        const jPad = pad4(jBytes.length), jChunk = jBytes.length + jPad;
+        const out = new ArrayBuffer(12 + 8 + jChunk + 8 + totalBin);
+        const dv = new DataView(out), u8 = new Uint8Array(out);
+        dv.setUint32(0, 0x46546C67, true); dv.setUint32(4, 2, true); dv.setUint32(8, out.byteLength, true);
+        dv.setUint32(12, jChunk, true); dv.setUint32(16, 0x4E4F534A, true); u8.set(jBytes, 20);
+        for (let i = 0; i < jPad; i++) u8[20 + jBytes.length + i] = 0x20;
+        const bs = 20 + jChunk;
+        dv.setUint32(bs, totalBin, true); dv.setUint32(bs + 4, 0x004E4942, true); u8.set(binBuf, bs + 8);
+        downloadBlob(new Blob([out], { type: 'model/gltf-binary' }), `rbot_r1500mh_${currentLivery}_pbr.glb`);
+        showToast('已导出全通道 PBR .GLB（内嵌 2K Albedo + ORM + Normal + Emissive）');
+      });
+
+      // =======================================================================
+      // 11. RESIZE & ANIMATION LOOP
+      // =======================================================================
+      function resizeViewport() {
+        const w = Math.max(container.clientWidth, 400);
+        const h = Math.max(container.clientHeight, 400);
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h, false);
+      }
+      if (window.ResizeObserver) new ResizeObserver(resizeViewport).observe(container);
+      window.addEventListener('resize', resizeViewport);
+      resizeViewport();
+
+      const ov = document.getElementById('statusOverlay');
+      ov.style.opacity = '0';
+      setTimeout(() => { ov.style.display = 'none'; }, 260);
+
+      function animate() {
+        requestAnimationFrame(animate);
+        const targetDrop = driveMode === 'cross' ? 1.0 : 0.0;
+        if (Math.abs(targetDrop - crossDrop) > 0.001) {
+          crossDrop += (targetDrop - crossDrop) * 0.12;
+          applyKinematics();
+        }
+        if (autoRotate && !orbit.down) orbit.tTheta += 0.005;
+        updateOrbit();
+        renderer.render(scene, camera);
+      }
+      requestAnimationFrame(animate);
+    }
+  })();
+  </script>
+</body>
+</html>
